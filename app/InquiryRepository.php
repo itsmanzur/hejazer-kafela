@@ -607,7 +607,7 @@ final class InquiryRepository
                 'name' => (string) $row->name,
                 'phone' => (string) $row->phone,
                 'city' => (string) $row->city,
-                'url' => admin_url('admin.php?page=pothik-inquiries&s=' . rawurlencode((string) $row->name)),
+                'url' => Admin\View::url('pothik-inquiries', ['s' => (string) $row->name]),
             ];
         }
 
@@ -726,7 +726,7 @@ final class InquiryRepository
             if ($changed > 0) {
                 do_action('pothik_inquiries_bulk', 'reply', $changed);
             }
-            wp_safe_redirect(admin_url('admin.php?page=pothik-inquiries&updated=replied'));
+            wp_safe_redirect(Admin\View::url('pothik-inquiries', ['updated' => 'replied']));
             exit;
         }
 
@@ -741,7 +741,7 @@ final class InquiryRepository
             if ($changed > 0) {
                 do_action('pothik_inquiries_bulk', 'delete', $changed);
             }
-            wp_safe_redirect(admin_url('admin.php?page=pothik-inquiries&updated=deleted'));
+            wp_safe_redirect(Admin\View::url('pothik-inquiries', ['updated' => 'deleted']));
             exit;
         }
 

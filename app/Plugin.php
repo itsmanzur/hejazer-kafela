@@ -168,7 +168,7 @@ final class Plugin
             ]);
         }
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik&published=1'));
+        wp_safe_redirect(Admin\View::url('pothik', ['published' => 1]));
         exit;
     }
 
@@ -181,7 +181,7 @@ final class Plugin
 
         self::create_page('publish');
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-settings&recreated=1'));
+        wp_safe_redirect(Admin\View::url('pothik-settings', ['recreated' => 1]));
         exit;
     }
 
@@ -202,7 +202,7 @@ final class Plugin
         ReceiptStore::load_demo();
         do_action('pothik_demo_data', 'loaded');
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik&demo_loaded=1'));
+        wp_safe_redirect(Admin\View::url('pothik', ['demo_loaded' => 1]));
         exit;
     }
 
@@ -218,7 +218,7 @@ final class Plugin
         ReceiptStore::remove_demo();
         do_action('pothik_demo_data', 'removed');
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik&demo_removed=1'));
+        wp_safe_redirect(Admin\View::url('pothik', ['demo_removed' => 1]));
         exit;
     }
 
@@ -247,8 +247,7 @@ final class Plugin
     public static function filter_admin_body_class(string $classes): string
     {
         global $hook_suffix;
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $page = isset($_GET['page']) ? sanitize_key(wp_unslash((string) $_GET['page'])) : '';
+        $page = Admin\View::page();
         $is_pothik = (is_string($hook_suffix) && str_contains($hook_suffix, 'pothik')) || str_starts_with($page, 'pothik');
 
         if ($is_pothik) {

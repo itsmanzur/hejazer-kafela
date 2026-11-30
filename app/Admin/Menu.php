@@ -90,6 +90,7 @@ final class Menu
         wp_localize_script('pothik-admin', 'pothikAdmin', [
             'ajax' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('pothik_admin'),
+            'viewNonce' => View::nonce(),
             'i18n' => [
                 'saved' => I18n::t('Saved.'),
                 'copied' => I18n::t('Copied.'),

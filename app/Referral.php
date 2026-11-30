@@ -55,7 +55,9 @@ final class Referral
 
     public static function from_query(): string
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        // Referral links (?ref=CODE) are shared publicly, so they cannot carry a nonce. The code is only
+        // checked against /^[A-Z0-9]{2,10}$/ and kept in a cookie for the inquiry form; nothing else is changed.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public, read-only link parameter; see above.
         $raw = isset($_GET['ref']) ? sanitize_text_field(wp_unslash((string) $_GET['ref'])) : '';
 
         return self::sanitize($raw);

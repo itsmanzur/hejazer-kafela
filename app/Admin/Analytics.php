@@ -134,7 +134,7 @@ final class Analytics
         $actions_html = '<div class="seg pk-seg" id="rangeSeg">';
         foreach ([7 => '7 days', 30 => '30 days', 0 => 'All'] as $span => $label) {
             $arg = $span === 0 ? 'all' : (string) $span;
-            $url = add_query_arg('range', $arg, admin_url('admin.php?page=pothik-analytics'));
+            $url = View::url('pothik-analytics', ['range' => $arg]);
             $actions_html .= '<a class="' . ($days === $span ? 'on' : '') . '" href="' . esc_url($url) . '" data-r="' . $span . '">' . esc_html(I18n::t($label)) . '</a>';
         }
         $actions_html .= '</div>';
@@ -405,8 +405,7 @@ final class Analytics
 
     private static function range(): int
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $raw = isset($_GET['range']) ? sanitize_key((string) wp_unslash($_GET['range'])) : 'all';
+        $raw = sanitize_key(View::arg('range'));
 
         return $raw === '7' || $raw === '30' ? (int) $raw : 0;
     }

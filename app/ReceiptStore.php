@@ -290,7 +290,7 @@ final class ReceiptStore
         }
         do_action('pothik_receipt_saved', $before, $after);
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-receipt&receipt=' . $id . '&updated=1'));
+        wp_safe_redirect(Admin\View::url('pothik-receipt', ['receipt' => $id, 'updated' => 1]));
         exit;
     }
 
@@ -309,7 +309,7 @@ final class ReceiptStore
             do_action('pothik_receipt_deleted', $id, $before);
         }
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-receipt&deleted=1'));
+        wp_safe_redirect(Admin\View::url('pothik-receipt', ['deleted' => 1]));
         exit;
     }
 }

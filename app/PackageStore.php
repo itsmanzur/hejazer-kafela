@@ -349,7 +349,7 @@ final class PackageStore
         self::put($rows);
         do_action('pothik_package_created', (string) $row['id'], $row);
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-package&package=' . rawurlencode((string) $row['id'])));
+        wp_safe_redirect(Admin\View::url('pothik-package', ['package' => (string) $row['id']]));
         exit;
     }
 
@@ -380,7 +380,7 @@ final class PackageStore
         self::put($rows);
         do_action('pothik_package_saved', $id, $current, $merged);
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-package&package=' . rawurlencode($id) . '&updated=1'));
+        wp_safe_redirect(Admin\View::url('pothik-package', ['package' => $id, 'updated' => 1]));
         exit;
     }
 
@@ -400,7 +400,7 @@ final class PackageStore
         self::put($rows);
         do_action('pothik_package_deleted', $id, $before);
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-package&updated=1'));
+        wp_safe_redirect(Admin\View::url('pothik-package', ['updated' => 1]));
         exit;
     }
 
@@ -758,13 +758,13 @@ final class PackageStore
     {
         $back = sanitize_key((string) ($post['back'] ?? ''));
         if ($id !== '' && $back === 'edit') {
-            return admin_url('admin.php?page=pothik-package&package=' . rawurlencode($id));
+            return Admin\View::url('pothik-package', ['package' => $id]);
         }
         if ($back === 'pothik') {
-            return admin_url('admin.php?page=pothik&updated=1');
+            return Admin\View::url('pothik', ['updated' => 1]);
         }
 
-        return admin_url('admin.php?page=pothik-package&updated=1');
+        return Admin\View::url('pothik-package', ['updated' => 1]);
     }
 
     private static function fresh_id(): string

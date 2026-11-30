@@ -81,7 +81,8 @@ final class InquiryStore
     {
         // The nonce is fetched by public.js when the visitor starts typing, so cached pages keep working.
         // Nothing else in the request is read, and nothing is stored, until it has been verified.
-        if (!isset($_POST['pothik_inquiry_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['pothik_inquiry_nonce'])), 'pothik_inquiry')) {
+        $nonce = isset($_POST['pothik_inquiry_nonce']) ? sanitize_text_field(wp_unslash((string) $_POST['pothik_inquiry_nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'pothik_inquiry')) {
             self::redirect_back('nonce');
         }
 
@@ -210,7 +211,7 @@ final class InquiryStore
         if ($id !== '') {
             InquiryRepository::delete_by_id($id);
         }
-        wp_safe_redirect(admin_url('admin.php?page=pothik-inquiries&updated=1'));
+        wp_safe_redirect(Admin\View::url('pothik-inquiries', ['updated' => 1]));
         exit;
     }
 
@@ -361,8 +362,23 @@ final class InquiryStore
             $url = home_url('/');
         }
         $url = remove_query_arg(['pothik', 'ptk', 'ptn'], $url);
-        wp_safe_redirect(add_query_arg('pothik', $result, $url) . '#inquiry');
+        wp_safe_redirect(add_query_arg(['pothik' => $result, 'ptn' => wp_create_nonce('pothik_state')], $url) . '#inquiry');
         exit;
+    }
+
+    /**
+     * The form result ('sent', 'missing', 'limit', 'nonce') carried by the redirect, or '' when its nonce does not verify.
+     */
+    public static function result(): string
+    {
+        $proof = isset($_GET['ptn']) ? sanitize_text_field(wp_unslash((string) $_GET['ptn'])) : '';
+        if (!wp_verify_nonce($proof, 'pothik_state')) {
+            return '';
+        }
+
+        $result = isset($_GET['pothik']) ? sanitize_key(wp_unslash((string) $_GET['pothik'])) : '';
+
+        return in_array($result, ['sent', 'missing', 'limit', 'nonce'], true) ? $result : '';
     }
 
     /**
@@ -378,15 +394,13 @@ final class InquiryStore
             return $seen[$prefix];
         }
         $seen[$prefix] = [];
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the token has its own nonce, checked below.
-        if (!isset($_GET['ptk'], $_GET['ptn'])) {
+        $proof = isset($_GET['ptn']) ? sanitize_text_field(wp_unslash((string) $_GET['ptn'])) : '';
+        if (!wp_verify_nonce($proof, 'pothik_state')) {
             return [];
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $token = sanitize_key(wp_unslash((string) $_GET['ptk']));
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $proof = sanitize_text_field(wp_unslash((string) $_GET['ptn']));
-        if ($token === '' || !wp_verify_nonce($proof, 'pothik_ptk_' . $token)) {
+
+        $token = isset($_GET['ptk']) ? sanitize_key(wp_unslash((string) $_GET['ptk'])) : '';
+        if ($token === '') {
             return [];
         }
         $saved = get_transient($prefix . $token);
@@ -409,10 +423,7 @@ final class InquiryStore
         if ($url === '') {
             $url = home_url('/');
         }
-        if (isset($extra_args['ptk'])) {
-            $extra_args['ptn'] = wp_create_nonce('pothik_ptk_' . $extra_args['ptk']);
-        }
-        $args = array_merge(['pothik' => $result], $extra_args);
+        $args = array_merge(['pothik' => $result, 'ptn' => wp_create_nonce('pothik_state')], $extra_args);
         wp_safe_redirect(add_query_arg($args, $url) . '#inquiry');
         exit;
     }

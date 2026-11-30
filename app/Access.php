@@ -102,8 +102,7 @@ final class Access
 
     public static function readonly(): bool
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $page = isset($_GET['page']) ? sanitize_key(wp_unslash((string) $_GET['page'])) : '';
+        $page = \Pothik\Admin\View::page();
         $area = self::area_for_page($page);
         if ($area === '') {
             return false;
@@ -139,8 +138,7 @@ final class Access
 
     public static function on_denied(): void
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $page = isset($_GET['page']) ? sanitize_key(wp_unslash((string) $_GET['page'])) : '';
+        $page = \Pothik\Admin\View::page();
         if (!str_starts_with($page, 'pothik')) {
             return;
         }

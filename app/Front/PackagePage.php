@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Pothik\Front;
 
 use Pothik\I18n;
+use Pothik\InquiryStore;
 use Pothik\PackageStore;
 
 if (!defined('ABSPATH')) {
@@ -298,18 +299,24 @@ final class PackagePage
         }
     }
 
+    /**
+     * The package id in a public package link (?package=abc). These links are shared with visitors
+     * (WhatsApp, Facebook), so they cannot carry a nonce. The value only picks which published package
+     * to show; nothing is saved or changed, drafts stay visible only to users who can view packages.
+     */
+    private static function requested_id(): string
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public, read-only link parameter; see above.
+        return isset($_GET['package']) ? sanitize_key(wp_unslash((string) $_GET['package'])) : '';
+    }
+
     public static function render(string $force_id = ''): void
     {
         $all = PackageStore::all();
         $is_admin = \Pothik\Access::can('packages', 'view');
         $published = array_values(array_filter($all, static fn (array $p): bool => ($p['status'] ?? 'draft') === 'published'));
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $requested = $force_id !== ''
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            ? $force_id
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-            : (isset($_GET['package']) ? sanitize_key((string) wp_unslash($_GET['package'])) : '');
+        $requested = $force_id !== '' ? $force_id : self::requested_id();
 
         $package = null;
         $is_preview = false;
@@ -347,8 +354,7 @@ final class PackagePage
         }
 
         $packages = $published;
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $result = isset($_GET['pothik']) ? sanitize_key((string) wp_unslash($_GET['pothik'])) : '';
+        $result = InquiryStore::result();
         $line = apply_filters('pothik_seat_line', '', $package);
         $seat_line = is_string($line) ? $line : '';
 
@@ -385,11 +391,7 @@ final class PackagePage
             $all,
             static fn (array $row): bool => ($row['status'] ?? 'draft') === 'published'
         ));
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $requested = $force_id !== ''
-            ? $force_id
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only package id, no state change.
-            : (isset($_GET['package']) ? sanitize_key((string) wp_unslash($_GET['package'])) : '');
+        $requested = $force_id !== '' ? $force_id : self::requested_id();
         $package = null;
         if ($requested !== '') {
             $found = PackageStore::find($requested);

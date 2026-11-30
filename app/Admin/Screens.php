@@ -151,10 +151,10 @@ final class Screens
         echo '<span class="badge-n">' . esc_html(I18n::t('Notice')) . '</span>';
         if ($waiting_count === 1) {
             echo '<p><b data-wait-count data-pk-wait-count>1</b> ' . esc_html(I18n::t('guest of Allah is waiting for your reply.')) . ' <em data-wait-pill>' . esc_html($desk_lines[0] ?? '') . '</em></p>';
-            echo '<a href="' . esc_url(admin_url('admin.php?page=pothik-inquiries&status=waiting')) . '">' . esc_html(I18n::t('Reply now')) . ' <svg class="i sm"><use href="#i-arrow"/></svg></a>';
+            echo '<a href="' . esc_url(View::url('pothik-inquiries', ['status' => 'waiting'])) . '">' . esc_html(I18n::t('Reply now')) . ' <svg class="i sm"><use href="#i-arrow"/></svg></a>';
         } elseif ($waiting_count > 1) {
             echo '<p><b data-wait-count data-pk-wait-count>' . (int) $waiting_count . '</b> ' . esc_html(I18n::t('guests of Allah are waiting for your reply.')) . ' <em data-wait-pill>' . esc_html($desk_lines[0] ?? '') . '</em></p>';
-            echo '<a href="' . esc_url(admin_url('admin.php?page=pothik-inquiries&status=waiting')) . '">' . esc_html(I18n::t('Reply now')) . ' <svg class="i sm"><use href="#i-arrow"/></svg></a>';
+            echo '<a href="' . esc_url(View::url('pothik-inquiries', ['status' => 'waiting'])) . '">' . esc_html(I18n::t('Reply now')) . ' <svg class="i sm"><use href="#i-arrow"/></svg></a>';
         } else {
             echo '<p><b data-wait-count data-pk-wait-count>0</b> ' . esc_html(I18n::t('guests of Allah waiting.')) . ' <em data-wait-pill>' . esc_html(I18n::t('All guests of Allah have been answered. Alhamdulillah.')) . '</em></p>';
             echo '<a href="' . esc_url(admin_url('admin.php?page=pothik-inquiries')) . '">' . esc_html(I18n::t('View inquiries')) . ' <svg class="i sm"><use href="#i-arrow"/></svg></a>';
@@ -228,7 +228,7 @@ final class Screens
         echo '</a>';
         }
         if (Access::can('inquiries', 'view')) {
-        echo '<a class="stat c2" href="' . esc_url(admin_url('admin.php?page=pothik-inquiries&status=waiting')) . '">';
+        echo '<a class="stat c2" href="' . esc_url(View::url('pothik-inquiries', ['status' => 'waiting'])) . '">';
         echo '<span class="ic"><svg class="i"><use href="#i-clock"/></svg></span>';
         echo '<strong data-pk-count="' . esc_attr($waiting_count) . '" data-count="' . esc_attr($waiting_count) . '" data-pk-wait-count data-wait-count>' . esc_html($waiting_count) . '</strong>';
         echo '<span class="lb">' . esc_html(I18n::t('Waiting reply')) . '</span>';
@@ -362,7 +362,7 @@ final class Screens
                         $lowest_price = $v;
                     }
                 }
-                $edit_url = admin_url('admin.php?page=pothik-package&package=' . rawurlencode((string) ($p['id'] ?? '')));
+                $edit_url = View::url('pothik-package', ['package' => (string) ($p['id'] ?? '')]);
 
                 echo '<div class="mini-pkg">';
                 echo '<span class="thumb" style="background:linear-gradient(135deg,' . esc_html($pair[0]) . ',' . esc_html($pair[1]) . ')">' . esc_html($days) . '<small>' . esc_html(I18n::t('DAYS')) . '</small></span>';
@@ -435,8 +435,7 @@ final class Screens
         if (!Access::can('packages', 'view')) {
             Access::deny();
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $id = isset($_GET['package']) ? sanitize_key(wp_unslash((string) $_GET['package'])) : '';
+        $id = sanitize_key(View::arg('package'));
         if ($id !== '') {
             $package = PackageStore::find($id);
             if ($package === null) {
@@ -570,7 +569,7 @@ final class Screens
             $quad_price = (int) $package['price_quad'];
         }
 
-        $edit_url = admin_url('admin.php?page=pothik-package&package=' . rawurlencode($id));
+        $edit_url = View::url('pothik-package', ['package' => $id]);
         $public_url = PackagePage::url($id);
         $shortcode = '[hejazer_kafela_package id="' . esc_attr($id) . '"]';
 
@@ -934,14 +933,11 @@ final class Screens
         if (!Access::can('inquiries', 'view')) {
             Access::deny();
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $page = isset($_GET['paged']) ? max(1, absint(wp_unslash($_GET['paged']))) : 1;
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $status = isset($_GET['status']) ? sanitize_key(wp_unslash((string) $_GET['status'])) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $search = isset($_GET['s']) ? sanitize_text_field(wp_unslash((string) $_GET['s'])) : '';
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $share = isset($_GET['share']) ? sanitize_key(wp_unslash((string) $_GET['share'])) : '';
+        $page = max(1, absint(View::arg('paged')));
+        $status = sanitize_key(View::arg('status'));
+        $search = View::arg('s');
+        $share = sanitize_key(View::arg('share'));
+        $stage = sanitize_key(View::arg('stage'));
         $per_page = 20;
 
         $paged_data = InquiryRepository::query(self::inquiry_list_args($page, $per_page, $status, $search, $share));
@@ -1040,9 +1036,7 @@ final class Screens
         if ($total_pages > 1) {
             echo '<div class="pg pk-pg">';
             for ($i = 1; $i <= $total_pages; $i++) {
-                // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-                $stage = isset($_GET['stage']) ? sanitize_key((string) wp_unslash($_GET['stage'])) : '';
-                $url = add_query_arg(['page' => 'pothik-inquiries', 'paged' => $i, 'status' => $status, 's' => $search, 'share' => $share, 'stage' => $stage], admin_url('admin.php'));
+                $url = View::url('pothik-inquiries', ['paged' => $i, 'status' => $status, 's' => $search, 'share' => $share, 'stage' => $stage]);
                 echo '<a href="' . esc_url($url) . '" class="btn pk-btn-sm ' . ($i === $page ? 'on' : '') . '" data-p="' . esc_attr($i) . '">' . esc_html($i) . '</a>';
             }
             echo '</div>';
@@ -1294,7 +1288,7 @@ final class Screens
 
         echo '<div class="card pk-card card-pad pk-card-pad pk-receipt-history">';
         echo '<div class="card-head pk-card-head"><h3>' . esc_html(I18n::t('All receipts')) . '</h3>';
-        echo '<a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(admin_url('admin.php?page=pothik-receipt&receipt=new')) . '">' . esc_html(I18n::t('New receipt')) . '</a></div>';
+        echo '<a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => 'new'])) . '">' . esc_html(I18n::t('New receipt')) . '</a></div>';
         if ($rows === []) {
             echo '<p class="sub pk-sub">' . esc_html(I18n::t('No receipts yet. Save the one above to start the list.')) . '</p>';
             echo '</div>';
@@ -1314,7 +1308,7 @@ final class Screens
             echo '<td>' . esc_html(Format::money((int) $row['amount'])) . '</td>';
             echo '<td>' . esc_html(I18n::choice('channel', (string) $row['channel'])) . '</td>';
             echo '<td>' . esc_html((string) $row['trx'] !== '' ? (string) $row['trx'] : '—') . '</td>';
-            echo '<td class="nowrap-cell"><a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(admin_url('admin.php?page=pothik-receipt&receipt=' . $row_id)) . '">' . esc_html(I18n::t('Open')) . '</a> ';
+            echo '<td class="nowrap-cell"><a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => $row_id])) . '">' . esc_html(I18n::t('Open')) . '</a> ';
             if ($can_edit) {
                 echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="inline-form" data-pk-confirm="' . esc_attr(I18n::t('Delete this receipt?')) . '">';
                 wp_nonce_field('pothik_delete_receipt');
@@ -1329,7 +1323,7 @@ final class Screens
         if ($pages > 1) {
             echo '<div class="pager pk-pager">';
             for ($i = 1; $i <= $pages; $i++) {
-                echo '<a href="' . esc_url(admin_url('admin.php?page=pothik-receipt&rpage=' . $i)) . '" class="btn pk-btn-sm ' . ($i === $page ? 'on' : '') . '">' . esc_html((string) $i) . '</a>';
+                echo '<a href="' . esc_url(View::url('pothik-receipt', ['rpage' => $i])) . '" class="btn pk-btn-sm ' . ($i === $page ? 'on' : '') . '">' . esc_html((string) $i) . '</a>';
             }
             echo '</div>';
         }
@@ -1341,8 +1335,7 @@ final class Screens
         if (!Access::can('receipt', 'view')) {
             Access::deny();
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $wanted = isset($_GET['receipt']) ? sanitize_text_field(wp_unslash((string) $_GET['receipt'])) : '';
+        $wanted = View::arg('receipt');
         if ($wanted === 'new') {
             $receipt = ReceiptStore::empty();
         } elseif (ctype_digit($wanted) && (int) $wanted > 0) {
@@ -1351,8 +1344,7 @@ final class Screens
             $receipt = ReceiptStore::get();
         }
         $receipt_id = (int) ($receipt['id'] ?? 0);
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $list_page = isset($_GET['rpage']) ? max(1, absint(wp_unslash($_GET['rpage']))) : 1;
+        $list_page = max(1, absint(View::arg('rpage')));
         $settings = Settings::get_all();
         $is_bn = I18n::is_bn();
 
@@ -1369,7 +1361,8 @@ final class Screens
         $note = (string) ($receipt['note'] ?? '');
         $words = Format::words($amount, $is_bn);
 
-        $recent_inquiries = InquiryRepository::recent(20);
+        // Pilgrim-name suggestions come from inquiries, so only users who may view inquiries get them.
+        $recent_inquiries = Access::can('inquiries', 'view') ? InquiryRepository::recent(20) : [];
         $pilgrim_names = [];
         foreach ($recent_inquiries as $inq) {
             $inq_name = trim((string) ($inq['name'] ?? ''));

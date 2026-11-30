@@ -1501,11 +1501,11 @@
         if (noticeP && noticeA) {
             if (count === 1) {
                 noticeP.innerHTML = '<b data-wait-count data-pk-wait-count>1</b> ' + (i18n.guestWaiting || 'guest of Allah is waiting for your reply.') + ' <em data-wait-pill>' + (i18n.deskLine1 || "Every reply could be someone's first step towards the Haram.") + '</em>';
-                noticeA.href = 'admin.php?page=pothik-inquiries&status=waiting';
+                noticeA.href = 'admin.php?page=pothik-inquiries&status=waiting&_pkv=' + encodeURIComponent(config.viewNonce || '');
                 noticeA.innerHTML = (i18n.replyNow || 'Reply now') + ' <svg class="i sm"><use href="#i-arrow"/></svg>';
             } else if (count > 1) {
                 noticeP.innerHTML = '<b data-wait-count data-pk-wait-count>' + count + '</b> ' + (i18n.guestsWaiting || 'guests of Allah are waiting for your reply.') + ' <em data-wait-pill>' + (i18n.deskLine1 || "Every reply could be someone's first step towards the Haram.") + '</em>';
-                noticeA.href = 'admin.php?page=pothik-inquiries&status=waiting';
+                noticeA.href = 'admin.php?page=pothik-inquiries&status=waiting&_pkv=' + encodeURIComponent(config.viewNonce || '');
                 noticeA.innerHTML = (i18n.replyNow || 'Reply now') + ' <svg class="i sm"><use href="#i-arrow"/></svg>';
             } else {
                 noticeP.innerHTML = '<b data-wait-count data-pk-wait-count>0</b> ' + (i18n.guestsWaitingShort || 'guests of Allah waiting.') + ' <em data-wait-pill>' + (i18n.allGuestsAnswered || 'All guests of Allah have been answered. Alhamdulillah.') + '</em>';
@@ -2190,6 +2190,7 @@
                             if (q) u.searchParams.set('s', q); else u.searchParams.delete('s');
                             if (sh) u.searchParams.set('share', sh); else u.searchParams.delete('share');
                             if (p > 1) u.searchParams.set('paged', p); else u.searchParams.delete('paged');
+                            if (config.viewNonce) u.searchParams.set('_pkv', config.viewNonce);
                             window.history.replaceState({}, '', u.toString());
                         } catch (e) {}
                     }

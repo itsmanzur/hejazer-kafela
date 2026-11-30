@@ -132,8 +132,7 @@ final class Settings
         Chrome::open('Settings', 'Agency details, notifications, the public page and plugin data.');
         Chrome::saved();
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if (isset($_GET['recreated'])) {
+        if (View::arg('recreated') !== '') {
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html(I18n::t('Package page has been recreated.')) . '</p></div>';
         }
 
@@ -361,7 +360,7 @@ final class Settings
         update_option('pothik_settings', $sanitized, false);
         do_action('pothik_settings_saved', $before, $sanitized);
 
-        wp_safe_redirect(admin_url('admin.php?page=pothik-settings&updated=1'));
+        wp_safe_redirect(View::url('pothik-settings', ['updated' => 1]));
         exit;
     }
 }
