@@ -361,7 +361,6 @@ body.pothik-side-mini .pk-side {
 .side-nav a .cnt.hot {
   background: var(--clay);
 }
-}
 .side-user {
   display: flex;
   align-items: center;
@@ -524,6 +523,7 @@ body.pothik-side-mini .pk-body {
   color: var(--ink);
 }
 .pk-head .kbd-btn kbd {
+  white-space: nowrap;
   background: var(--line-2);
   border-radius: 6px;
   padding: 2px 6px;

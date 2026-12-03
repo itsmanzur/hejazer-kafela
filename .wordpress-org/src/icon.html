@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;width:256px;height:256px;overflow:hidden}svg{display:block}</style>
+<svg id="s" width="256" height="256" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="78%"><stop offset="0" stop-color="#2d6a4f"/><stop offset=".55" stop-color="#16392c"/><stop offset="1" stop-color="#0b201a"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc9a"/><stop offset=".5" stop-color="#d4a64a"/><stop offset="1" stop-color="#a97c28"/></linearGradient>
+<linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="band"><path d="M72 128 128 145 184 128 184 144 128 161 72 144Z"/></clipPath>
+</defs>
+<rect width="256" height="256" fill="url(#bg)"/>
+<path d="M38 232V118C38 74 84 50 128 22c44 28 90 52 90 96v114" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M54 232V122c0-34 36-54 74-79 38 25 74 45 74 79v110" fill="none" stroke="#d4a64a" stroke-opacity=".35" stroke-width="3"/>
+<g>
+<path d="M72 106 128 90 184 106 128 123Z" fill="#2b2b2b"/>
+<path d="M72 106 128 123V204L72 185Z" fill="#161616"/>
+<path d="M184 106 128 123V204L184 185Z" fill="#0a0a0a"/>
+<path d="M72 128 128 145 184 128 184 144 128 161 72 144Z" fill="url(#gold)"/>
+<path d="M146 197V170l19-6v27Z" fill="url(#gold)"/>
+<g clip-path="url(#band)"><rect id="sh" x="-60" y="110" width="40" height="70" fill="url(#shine)" transform="skewX(-18)"/></g>
+</g>
+<path d="M0 214c42-22 80-20 122-4s88 16 134-12v58H0Z" fill="url(#gold)"/>
+<path d="M0 232c52-16 96-6 140 4s82 2 116-14v34H0Z" fill="#a97c28"/>
+<path id="star" d="M0-17C2.500-5 5-2.500 17 0 5 2.500 2.500 5 0 17-2.500 5-5 2.500-17 0-5-2.500-2.500-5 0-17Z" fill="#fbe9b7"/>
+<circle id="d1" cx="62" cy="60" r="3.500" fill="#fbe9b7"/><circle id="d2" cx="206" cy="82" r="2.800" fill="#fbe9b7"/><circle id="d3" cx="30" cy="104" r="2.200" fill="#fbe9b7"/>
+</svg>
+<script>
+function render(t){const T=Math.PI*2;document.getElementById('sh').setAttribute('x',-20+Math.min(1,t/0.65)*300);
+const k=.75+.35*Math.sin(t*T);document.getElementById('star').setAttribute('transform',`translate(201 47) rotate(${12*Math.sin(t*T)}) scale(${k})`);
+[['d1',0],['d2',.33],['d3',.66]].forEach(([i,p])=>document.getElementById(i).setAttribute('opacity',.25+.75*Math.abs(Math.sin((t+p)*Math.PI))));}
+render(.30);
+</script>

@@ -12,3 +12,4 @@ docs/
 scratch*
 phpcs.xml.dist
 *.log
+/.wordpress-org
