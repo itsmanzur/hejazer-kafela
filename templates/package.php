@@ -69,10 +69,10 @@ $facts = array_filter([
         <a class="pk-brand" href="<?php echo esc_url($many ? $catalog_url : '#top'); ?>">
             <?php if ($contact['logo_url'] !== '') : ?>
                 <img src="<?php echo esc_url($contact['logo_url']); ?>" alt="<?php echo esc_attr($contact['agency']); ?>">
+                <small><?php echo esc_html($contact['agency']); ?></small>
             <?php else : ?>
-                <span>Hejazer Kafela</span>
+                <span><?php echo esc_html($contact['agency'] !== '' ? $contact['agency'] : 'Hejazer Kafela'); ?></span>
             <?php endif; ?>
-            <small><?php echo esc_html($contact['agency']); ?></small>
         </a>
         <div class="pk-bar-actions">
             <?php

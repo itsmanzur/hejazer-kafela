@@ -627,6 +627,17 @@ body.pothik-front #wpadminbar {
     .pk-bar {
         padding: 16px;
         align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .pk-bar-actions {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+    }
+
+    .pk-bar-actions .pk-lang {
+        flex: none;
     }
 
     .pk-hero,

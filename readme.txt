@@ -4,7 +4,7 @@ Tags: umrah, hajj, travel agency, package, inquiry
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -123,6 +123,14 @@ Hejazer Kafela stores the following. Its text is also added to the site's privac
 * **Cookie `pothik_lang`.** When a visitor picks English or Bengali, the choice (`en` or `bn`) is stored in a first-party cookie (set by a small script, SameSite=Lax) for one year. For a signed-in user it is also saved in their profile as the user meta `pothik_lang`.
 
 == Changelog ==
+
+= 1.0.1 =
+* A package page without a logo now shows the agency name in large type.
+* Fixed: the "no access" admin screen appeared without its styles.
+* Fixed: the package editor showed "Unsaved changes" as soon as it opened.
+* Fixed: the arrow on the "All packages" link pointed the wrong way.
+* Fixed: admin screens on phones no longer spill off the side, and the screen header scrolls away.
+* Fixed: the top bar of a package page on phones no longer cuts off the WhatsApp button.
 
 = 1.0.0 =
 * First public release.
