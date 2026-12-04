@@ -3060,3 +3060,24 @@ body.pothik-readonly .pk-admin form[method="post"] textarea,
 body.pothik-readonly .pk-admin form[method="post"] select,
 body.pothik-readonly .pk-admin form[method="post"] button{pointer-events:none;opacity:.72}
 
+
+/* Narrow screens. WordPress core gives .card a 255px minimum width, and the two-column
+   layouts above are declared after the earlier media queries, so they are collapsed here. */
+.pk-admin .card{min-width:0}
+@media (max-width:960px){
+  .pk-admin .an-grid,.pk-admin .pk-an-grid,
+  .pk-admin .rc,.pk-admin .pk-rc,
+  .pk-admin .st,.pk-admin .pk-st{grid-template-columns:minmax(0,1fr)}
+  .pk-admin .slip-wrap,.pk-admin .pk-slip-wrap,
+  .pk-admin .st-nav,.pk-admin .pk-st-nav{position:static}
+}
+@media (max-width:600px){
+  .pk-admin .card-head,.pk-admin .pk-card-head,.pk-admin .drop,.pk-admin .pk-drop{flex-wrap:wrap;min-width:0}
+  .pk-admin .drop-meta{flex:1 1 180px;min-width:0}
+}
+
+/* The "All packages" link goes back, so the arrow points left. */
+.pk-admin .back-link svg{transform:scaleX(-1)}
+
+/* On phones the screen header is tall; let it scroll away instead of covering the work. */
+@media (max-width:600px){.pk-admin .pk-head{position:static}}

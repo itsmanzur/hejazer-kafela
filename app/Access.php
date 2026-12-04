@@ -121,7 +121,8 @@ final class Access
         $ask = I18n::t('Ask your manager if you need it.');
         $back = I18n::t('Back to Desk');
         $url = admin_url('admin.php?page=pothik');
-        if (class_exists(Chrome::class) && is_admin()) {
+        // The app frame needs the admin header (and its styles) to be out already; before that, use wp_die.
+        if (class_exists(Chrome::class) && is_admin() && did_action('in_admin_header')) {
             Chrome::open('Hejazer Kafela', '');
             echo '<section class="pk-card pk-empty"><b>' . esc_html($message) . '</b>';
             echo '<p>' . esc_html($ask) . '</p>';

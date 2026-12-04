@@ -2101,6 +2101,10 @@
             }
         });
 
+        // Building the tag lists and the day plan above is not an edit by the user.
+        dirty = false;
+        if (savebar) savebar.classList.remove('show');
+
         pageGuard(function () { return dirty; });
 
         pageOn(window, 'beforeunload', function (e) {
