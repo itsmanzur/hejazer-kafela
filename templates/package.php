@@ -391,6 +391,6 @@ $facts = array_filter([
         <?php endif; ?>
     </div>
     <?php if ($schema !== []) : ?>
-        <?php wp_print_inline_script_tag((string) wp_json_encode($schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ['type' => 'application/ld+json']); ?>
+        <?php wp_print_inline_script_tag((string) wp_json_encode($schema, JSON_HEX_TAG | JSON_HEX_AMP), ['type' => 'application/ld+json']); ?>
     <?php endif; ?>
 </article>
