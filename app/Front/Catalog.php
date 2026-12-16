@@ -162,6 +162,12 @@ final class Catalog
                 'text' => sprintf(I18n::t('Licence %s'), $contact['license']),
             ];
         }
+        if (($contact['membership'] ?? '') !== '') {
+            $chips[] = [
+                'icon' => 'shield',
+                'text' => $contact['membership'],
+            ];
+        }
         if (($contact['whatsapp'] ?? '') !== '') {
             $chips[] = [
                 'icon' => 'wa',

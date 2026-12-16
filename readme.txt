@@ -2,7 +2,7 @@
 Contributors: itsmanzur
 Tags: umrah, hajj, travel agency, package, inquiry
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.1
 License: GPLv2 or later
@@ -13,6 +13,10 @@ Create Umrah and Hajj package landing pages, collect pilgrim inquiries with What
 == Description ==
 
 **Hejazer Kafela** is a lightweight, purpose-built WordPress plugin crafted specifically for Umrah and Hajj travel agencies in Bangladesh and South Asia.
+
+**Made for Bangladeshi agencies:** the whole site and dashboard switch between Bengali and English, prices are in taka (BDT), and receipts cover bKash, Nagad and Rocket.
+
+**বাংলাদেশি হজ ও উমরাহ এজেন্সির জন্য:** পুরো সাইট আর ড্যাশবোর্ড বাংলা ও ইংরেজিতে, দাম টাকায়, আর bKash, Nagad, Rocket-এর রসিদ।
 
 Publish beautiful, high-converting package landing pages in minutes, collect pilgrim inquiries directly into your WordPress dashboard, receive instant email notifications, and connect with prospective pilgrims on WhatsApp with one click.
 
@@ -25,6 +29,7 @@ An optional add-on plugin, Hejazer Kafela Pro, is available separately. Everythi
 * **Reliable Lead Capture**: No lost leads. Uses custom database tables (`{$wpdb->prefix}pothik_inquiries`) with pagination and one-click UTF-8 CSV export for Excel.
 * **Smart Spam Protection**: A nonce-protected, cache-friendly inquiry form with a honeypot, a signed time-trap and configurable IP rate limiting.
 * **Instant Email Notifications**: Get notified via `wp_mail` the moment a pilgrim sends an inquiry, complete with a direct one-tap WhatsApp link to reply immediately.
+* **Licence and Membership**: Show your Hajj & Umrah licence number and association membership (such as HAAB or ATAB) on every package and catalog page.
 * **Payment Receipt Slips**: Generate, print, or copy branded payment proof slips with bKash, Nagad, Rocket, Bank, and Cash channels. Every receipt you save is kept in a list you can open, edit, print or delete.
 * **Bilingual English & Bengali (বাংলা)**: Seamless native language toggle with full translation coverage.
 * **Self-Hosted Typography**: Includes subsetted WOFF2 fonts (Noto Sans Bengali and Source Sans 3) for lightning-fast, privacy-friendly page loads without external Google Fonts dependencies.
@@ -123,6 +128,11 @@ Hejazer Kafela stores the following. Its text is also added to the site's privac
 * **Cookie `pothik_lang`.** When a visitor picks English or Bengali, the choice (`en` or `bn`) is stored in a first-party cookie (set by a small script, SameSite=Lax) for one year. For a signed-in user it is also saved in their profile as the user meta `pothik_lang`.
 
 == Changelog ==
+
+= 1.1.0 =
+* Package pages now carry TouristTrip structured data (share prices in BDT and the agency), so search engines can show the price.
+* New "Association membership" setting (for example HAAB or ATAB). It shows next to the licence on package and catalog pages.
+* Package pages show the agency licence and membership at the bottom.
 
 = 1.0.1 =
 * A package page without a logo now shows the agency name in large type.

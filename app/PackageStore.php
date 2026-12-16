@@ -215,6 +215,7 @@ final class PackageStore
         $phone = $pkg_phone !== '' ? $pkg_phone : (string) ($settings['phone'] ?? '');
         $whatsapp = $pkg_wa !== '' ? $pkg_wa : (string) ($settings['whatsapp'] ?? '');
         $license = (string) ($settings['license'] ?? '');
+        $membership = (string) ($settings['membership'] ?? '');
 
         $logo_url = (string) ($settings['logo_url'] ?? '');
         if ($logo_url === '' && !empty($settings['logo_id'])) {
@@ -230,6 +231,7 @@ final class PackageStore
             'phone_href' => Format::phone_href($phone),
             'whatsapp' => $whatsapp,
             'license' => $license,
+            'membership' => $membership,
             'logo_url' => $logo_url,
         ];
     }

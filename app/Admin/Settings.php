@@ -41,6 +41,7 @@ final class Settings
             'phone' => '01711-000000',
             'whatsapp' => '8801711000000',
             'license' => '',
+            'membership' => '',
             'logo_id' => 0,
             'logo_url' => '',
             'notification_emails' => (string) get_option('admin_email', ''),
@@ -89,6 +90,7 @@ final class Settings
         $clean['phone'] = isset($input['phone']) ? sanitize_text_field((string) $input['phone']) : '';
         $clean['whatsapp'] = isset($input['whatsapp']) ? sanitize_text_field((string) $input['whatsapp']) : '';
         $clean['license'] = isset($input['license']) ? sanitize_text_field((string) $input['license']) : '';
+        $clean['membership'] = isset($input['membership']) ? sanitize_text_field((string) $input['membership']) : '';
 
         // Logo
         $clean['logo_id'] = isset($input['logo_id']) ? absint($input['logo_id']) : 0;
@@ -166,6 +168,7 @@ final class Settings
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Office phone')) . '</span><input name="phone" value="' . esc_attr((string) $settings['phone']) . '" placeholder="01711-000000"></label>';
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('WhatsApp')) . ' <em>' . esc_html(I18n::t('with country code')) . '</em></span><div class="affix pk-affix"><i>+</i><input name="whatsapp" value="' . esc_attr((string) $settings['whatsapp']) . '" placeholder="8801711000000"></div></label>';
         echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Hajj / Umrah license number')) . '</span><input name="license" value="' . esc_attr((string) $settings['license']) . '" placeholder="e.g. HL-1234"></label>';
+        echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Association membership')) . ' <em>' . esc_html(I18n::t('Optional')) . '</em></span><input name="membership" value="' . esc_attr((string) $settings['membership']) . '" placeholder="' . esc_attr(I18n::t('e.g. HAAB 0123 · ATAB 4567')) . '"></label>';
         echo '</div>'; // .fgrid
 
         // Logo Dropzone Card

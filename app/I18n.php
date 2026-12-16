@@ -86,6 +86,8 @@ When a pilgrim submits an inquiry on your site, you will receive an alert like t
         'Export inquiries CSV' => 'এনকোয়ারি CSV এক্সপোর্ট',
         'Go to' => 'যান',
         'Hajj / Umrah license number' => 'হজ / উমরা লাইসেন্স নম্বর',
+        'Association membership' => 'সংগঠনের সদস্যপদ',
+        'e.g. HAAB 0123 · ATAB 4567' => 'যেমন HAAB 0123 · ATAB 4567',
         'Here are the full prices and hotel details for your package…' => 'প্যাকেজের হোটেল ও ভাড়ার বিস্তারিত বিবরণ…',
         'Hotel' => 'হোটেল',
         'Hover a bar' => 'বারের উপর কার্সর রাখুন',

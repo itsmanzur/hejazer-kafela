@@ -23,6 +23,9 @@ if (!defined('ABSPATH')) {
             <?php if ($contact['license'] !== '') : ?>
                 · <?php echo esc_html(sprintf(I18n::t('Hajj & Umrah licence %s'), $contact['license'])); ?>
             <?php endif; ?>
+            <?php if (($contact['membership'] ?? '') !== '') : ?>
+                · <?php echo esc_html($contact['membership']); ?>
+            <?php endif; ?>
         </span>
         <span><?php echo esc_html(I18n::t('Prices are published share prices and do not hold a seat.')); ?></span>
     </div>

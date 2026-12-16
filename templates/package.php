@@ -51,6 +51,60 @@ foreach (array_keys($price_rows) as $price_key) {
     $price_map[$price_key] = (int) ($prices[$price_key] ?? 0);
 }
 $pickable = ['quad' => true, 'triple' => true, 'double' => true, 'single' => true];
+$schema = [];
+if (empty($is_preview) && ($package['status'] ?? 'draft') === 'published' && $page_title !== '') {
+    $schema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'TouristTrip',
+        'name' => $page_title,
+        'url' => $page_url,
+    ];
+    $schema_description = I18n::field($package, 'route');
+    if ($schema_description === '') {
+        $schema_description = I18n::field($package, 'kicker');
+    }
+    if ($schema_description !== '') {
+        $schema['description'] = $schema_description;
+    }
+    $share_prices = array_values(array_filter(
+        [$price_map['quad'], $price_map['triple'], $price_map['double'], $price_map['single']],
+        static fn (int $amount): bool => $amount > 0
+    ));
+    if (count($share_prices) === 1) {
+        $schema['offers'] = [
+            '@type' => 'Offer',
+            'price' => $share_prices[0],
+            'priceCurrency' => 'BDT',
+            'url' => $page_url,
+        ];
+    } elseif (count($share_prices) > 1) {
+        $schema['offers'] = [
+            '@type' => 'AggregateOffer',
+            'lowPrice' => min($share_prices),
+            'highPrice' => max($share_prices),
+            'offerCount' => count($share_prices),
+            'priceCurrency' => 'BDT',
+            'url' => $page_url,
+        ];
+    }
+    if ($contact['agency'] !== '') {
+        $provider = [
+            '@type' => 'TravelAgency',
+            'name' => $contact['agency'],
+        ];
+        if ($phone !== '') {
+            $provider['telephone'] = $phone;
+        }
+        if ($contact['logo_url'] !== '') {
+            $provider['logo'] = $contact['logo_url'];
+        }
+        $schema['provider'] = $provider;
+    }
+}
+$agency_line = array_filter([
+    $contact['license'] !== '' ? sprintf(I18n::t('Hajj & Umrah licence %s'), $contact['license']) : '',
+    (string) ($contact['membership'] ?? ''),
+]);
 $facts = array_filter([
     ((int) ($package['days'] ?? 0)) > 0 ? sprintf(I18n::t('%s days'), (string) (int) $package['days']) : '',
     ((int) ($package['nights_makkah'] ?? 0)) > 0 ? sprintf(I18n::t('%s nights in Makkah'), (string) (int) $package['nights_makkah']) : '',
@@ -328,5 +382,15 @@ $facts = array_filter([
                 <p><?php echo esc_html(I18n::field($package, 'cancel')); ?></p>
             </footer>
         <?php endif; ?>
+
+        <?php if ($agency_line !== []) : ?>
+            <p class="pk-agency">
+                <b><?php echo esc_html($contact['agency'] !== '' ? $contact['agency'] : 'Hejazer Kafela'); ?></b>
+                · <?php echo esc_html(implode(' · ', $agency_line)); ?>
+            </p>
+        <?php endif; ?>
     </div>
+    <?php if ($schema !== []) : ?>
+        <?php wp_print_inline_script_tag((string) wp_json_encode($schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ['type' => 'application/ld+json']); ?>
+    <?php endif; ?>
 </article>

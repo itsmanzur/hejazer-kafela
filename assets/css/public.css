@@ -619,6 +619,19 @@ body.pothik-front #wpadminbar {
     line-height: 1.7;
 }
 
+.pk-agency {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.pk-agency b {
+    color: var(--ink);
+}
+
 @media (max-width: 860px) {
     .pk h1 {
         font-size: 34px;
