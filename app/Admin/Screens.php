@@ -81,9 +81,9 @@ final class Screens
 
         // Receipt data
         $rc_amt = (int) ($receipt['amount'] ?? 0);
-        $rc_ch = (string) ($receipt['channel'] ?? 'bkash');
+        $rc_ch = (string) ($receipt['channel'] ?? \Pothik\Country::default_channel());
         $rc_date = !empty($receipt['date']) ? wp_date('j M', strtotime((string) $receipt['date'])) : '';
-        $rc_summary = $rc_amt > 0 ? (I18n::choice('channel', $rc_ch) . ($rc_date !== '' ? ' · ' . $rc_date : '')) : I18n::t('No receipts yet');
+        $rc_summary = $rc_amt > 0 ? (\Pothik\Country::channel_label($rc_ch) . ($rc_date !== '' ? ' · ' . $rc_date : '')) : I18n::t('No receipts yet');
 
         // Setup checklist (5 real steps)
         $opt = Settings::get_all();
@@ -855,7 +855,7 @@ final class Screens
 
         // Section 3: Prices
         echo '<div class="card pk-card ed-sec pk-ed-sec" id="sec-prices">';
-        echo '<h2><span class="num">3</span>' . esc_html(I18n::t('Prices per person, BDT')) . '</h2><p class="sub pk-sub">' . esc_html(I18n::t('Leave a tier at 0 to hide it on the site. The lowest price is shown as "from".')) . '</p>';
+        echo '<h2><span class="num">3</span>' . esc_html(\Pothik\Country::is_bd() ? I18n::t('Prices per person, BDT') : sprintf(I18n::t('Prices per person, %s'), Format::currency())) . '</h2><p class="sub pk-sub">' . esc_html(I18n::t('Leave a tier at 0 to hide it on the site. The lowest price is shown as "from".')) . '</p>';
         echo '<div class="tiers pk-tiers">';
         echo '<label class="tier pk-tier feat"><div class="tt">' . esc_html(I18n::t('Quad')) . '<span class="beds"><i></i><i></i><i></i><i></i></span></div><input name="price_quad" data-money-in data-pv="pq" value="' . ($pq > 0 ? esc_attr(number_format($pq)) : '') . '"><div class="pp">' . esc_html(I18n::t('per person · shown as "from"')) . '</div></label>';
         echo '<label class="tier pk-tier"><div class="tt">' . esc_html(I18n::t('Triple')) . '<span class="beds"><i></i><i></i><i></i></span></div><input name="price_triple" data-money-in data-pv="pt" value="' . ($pt > 0 ? esc_attr(number_format($pt)) : '') . '"><div class="pp">' . esc_html(I18n::t('per person')) . '</div></label>';
@@ -905,10 +905,10 @@ final class Screens
         echo '<div class="pv-box pk-pv-box"><small class="muted">' . esc_html(I18n::t('Makkah')) . '</small><b data-pvo="mh">' . esc_html($mh ?: 'Makkah hotel') . '</b><span class="muted" data-pvo="mmtxt">' . esc_html($mm) . ' m ' . esc_html(I18n::t('to the Haram')) . '</span></div>';
         echo '<div class="pv-box pk-pv-box"><small class="muted">' . esc_html(I18n::t('Madinah')) . '</small><b data-pvo="dh">' . esc_html($dh ?: 'Madinah hotel') . '</b><span class="muted" data-pvo="dmtxt">' . esc_html($dm) . ' m ' . esc_html(I18n::t("to the Prophet's Mosque")) . '</span></div>';
         echo '<div class="pv-price pk-pv-price">';
-        echo '<div><small class="muted">' . esc_html(I18n::t('Quad')) . '</small><strong>৳<span data-pvo="pq">' . ($pq > 0 ? number_format($pq) : '—') . '</span></strong></div>';
-        echo '<div><small class="muted">' . esc_html(I18n::t('Triple')) . '</small><strong>৳<span data-pvo="pt">' . ($pt > 0 ? number_format($pt) : '—') . '</span></strong></div>';
+        echo '<div><small class="muted">' . esc_html(I18n::t('Quad')) . '</small><strong>' . esc_html(Format::symbol()) . '<span data-pvo="pq">' . ($pq > 0 ? esc_html(Format::plain($pq)) : '—') . '</span></strong></div>';
+        echo '<div><small class="muted">' . esc_html(I18n::t('Triple')) . '</small><strong>' . esc_html(Format::symbol()) . '<span data-pvo="pt">' . ($pt > 0 ? esc_html(Format::plain($pt)) : '—') . '</span></strong></div>';
         echo '</div>'; // .pv-price
-        echo '<div class="pv-box pk-pv-box"><small class="muted">' . esc_html(I18n::t('Flight')) . '</small><b data-pvo="route">' . esc_html($route ?: 'Dhaka → Jeddah → Madinah → Dhaka') . '</b></div>';
+        echo '<div class="pv-box pk-pv-box"><small class="muted">' . esc_html(I18n::t('Flight')) . '</small><b data-pvo="route">' . esc_html($route ?: (\Pothik\Country::get('city') !== '' ? \Pothik\Country::get('city') . ' → Jeddah → Madinah → ' . \Pothik\Country::get('city') : 'Jeddah → Makkah → Madinah')) . '</b></div>';
         echo '<span class="pv-cta pk-pv-cta">' . esc_html(I18n::t('Chat with the office on WhatsApp')) . '</span>';
         echo '</div>'; // .pv-body
         echo '</div></div>'; // .phone-in, .phone
@@ -1306,7 +1306,7 @@ final class Screens
             echo '<td>' . esc_html((string) $date) . '</td>';
             echo '<td>' . esc_html((string) $row['name']) . '</td>';
             echo '<td>' . esc_html(Format::money((int) $row['amount'])) . '</td>';
-            echo '<td>' . esc_html(I18n::choice('channel', (string) $row['channel'])) . '</td>';
+            echo '<td>' . esc_html(\Pothik\Country::channel_label((string) $row['channel'])) . '</td>';
             echo '<td>' . esc_html((string) $row['trx'] !== '' ? (string) $row['trx'] : '—') . '</td>';
             echo '<td class="nowrap-cell"><a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => $row_id])) . '">' . esc_html(I18n::t('Open')) . '</a> ';
             if ($can_edit) {
@@ -1354,7 +1354,7 @@ final class Screens
         $logo_url = (string) ($settings['logo_url'] ?? '');
 
         $amount = (int) ($receipt['amount'] ?? 40000);
-        $current_channel = I18n::canonical('channel', (string) ($receipt['channel'] ?? 'bkash'));
+        $current_channel = I18n::canonical('channel', (string) ($receipt['channel'] ?? \Pothik\Country::default_channel()));
         $name = (string) ($receipt['name'] ?? '');
         $trx = (string) ($receipt['trx'] ?? '');
         $date = (string) ($receipt['date'] ?? gmdate('Y-m-d'));
@@ -1386,7 +1386,7 @@ final class Screens
         // Card 1: Amount
         echo '<div class="card pk-card card-pad pk-card-pad">';
         echo '<div class="field pk-field"><span>' . esc_html(I18n::t('Amount received')) . '</span></div>';
-        echo '<div class="amount-big pk-amount-big"><i>৳</i><input name="amount" id="rcAmt" value="' . ($amount > 0 ? esc_attr(number_format($amount)) : '') . '" inputmode="numeric" data-money-in required></div>';
+        echo '<div class="amount-big pk-amount-big"><i>' . esc_html(Format::symbol()) . '</i><input name="amount" id="rcAmt" value="' . ($amount > 0 ? esc_attr(Format::plain($amount)) : '') . '" inputmode="numeric" data-money-in required></div>';
         echo '<div class="in-words pk-in-words" id="rcWords">' . esc_html($words) . '</div>';
         echo '<div class="quick-amt pk-quick-amt mt-12">';
         echo '<button type="button" class="chip pk-chip" data-amt="10000">+10,000</button>';
@@ -1401,19 +1401,17 @@ final class Screens
         echo '<div class="field pk-field"><span>' . esc_html(I18n::t('Payment channel')) . '</span></div>';
         echo '<div class="channels pk-channels mt-8">';
 
-        $channel_defs = [
-            'bkash' => ['var(--bkash)', 'b', 'bKash'],
-            'nagad' => ['var(--nagad)', 'N', 'Nagad'],
-            'rocket' => ['var(--rocket)', 'R', 'Rocket'],
-            'bank' => ['var(--bank)', '🏦', 'Bank'],
-            'cash' => ['var(--cash)', '৳', 'Cash'],
-        ];
+        $channel_defs = \Pothik\Country::channels();
+        if (!isset($channel_defs[$current_channel])) {
+            // A receipt saved with a channel the site no longer offers keeps it.
+            $channel_defs[$current_channel] = [\Pothik\Country::channel_label($current_channel), '•', 'var(--bank)'];
+        }
 
         foreach ($channel_defs as $ch_key => $ch_meta) {
             $is_checked = ($current_channel === $ch_key);
-            echo '<label class="ch pk-ch" style="--c:' . esc_attr($ch_meta[0]) . '">';
+            echo '<label class="ch pk-ch" style="--c:' . esc_attr($ch_meta[2]) . '">';
             echo '<input type="radio" name="channel" value="' . esc_attr($ch_key) . '"' . ($is_checked ? ' checked' : '') . '>';
-            echo '<span><i>' . esc_html($ch_meta[1]) . '</i>' . esc_html(I18n::choice('channel', $ch_key)) . '</span>';
+            echo '<span><i>' . esc_html($ch_meta[1]) . '</i>' . esc_html(\Pothik\Country::channel_label($ch_key)) . '</span>';
             echo '</label>';
         }
         echo '</div>'; // .channels
@@ -1424,7 +1422,7 @@ final class Screens
         echo '<div class="fgrid pk-fgrid">';
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Paid by')) . '</span><input name="name" id="rcName" value="' . esc_attr($name) . '" list="pilgrimsList" placeholder="' . esc_attr(I18n::t('Pilgrim name')) . '" required></label>';
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Date')) . '</span><input name="date" id="rcDate" type="date" value="' . esc_attr($date) . '"></label>';
-        echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Transaction ID')) . ' <em>' . esc_html(I18n::t('from the bKash / Nagad SMS')) . '</em></span><input name="trx" id="rcTrx" value="' . esc_attr($trx) . '" placeholder="e.g. BK7X29QL0M"></label>';
+        echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Transaction ID')) . (\Pothik\Country::is_bd() ? ' <em>' . esc_html(I18n::t('from the bKash / Nagad SMS')) . '</em>' : '') . '</span><input name="trx" id="rcTrx" value="' . esc_attr($trx) . '" placeholder="e.g. BK7X29QL0M"></label>';
         echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Note')) . '</span><textarea name="note" id="rcNote" rows="2" placeholder="' . esc_attr(I18n::t('Advance for Umrah package, quad share…')) . '">' . esc_textarea($note) . '</textarea></label>';
         echo '</div>'; // .fgrid
 
@@ -1470,7 +1468,7 @@ final class Screens
         // Slip rows
         echo '<div class="slip-rows pk-slip-rows">';
         echo '<div><span>' . esc_html(I18n::t('Paid by')) . '</span><b id="sName">' . esc_html($name ?: '—') . '</b></div>';
-        echo '<div><span>' . esc_html(I18n::t('Channel')) . '</span><b id="sCh">' . esc_html(I18n::choice('channel', $current_channel)) . '</b></div>';
+        echo '<div><span>' . esc_html(I18n::t('Channel')) . '</span><b id="sCh">' . esc_html(\Pothik\Country::channel_label($current_channel)) . '</b></div>';
         echo '<div><span>' . esc_html(I18n::t('Transaction ID')) . '</span><b id="sTrx">' . esc_html($trx ?: '—') . '</b></div>';
         echo '<div><span>' . esc_html(I18n::t('Date')) . '</span><b id="sDate">' . esc_html(wp_date('j F Y', strtotime($date))) . '</b></div>';
         echo '<div><span>' . esc_html(I18n::t('Note')) . '</span><b id="sNote" class="slip-note-val">' . esc_html($note ?: '—') . '</b></div>';

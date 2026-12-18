@@ -74,7 +74,7 @@ if (empty($is_preview) && ($package['status'] ?? 'draft') === 'published' && $pa
         $schema['offers'] = [
             '@type' => 'Offer',
             'price' => $share_prices[0],
-            'priceCurrency' => 'BDT',
+            'priceCurrency' => Format::currency(),
             'url' => $page_url,
         ];
     } elseif (count($share_prices) > 1) {
@@ -83,7 +83,7 @@ if (empty($is_preview) && ($package['status'] ?? 'draft') === 'published' && $pa
             'lowPrice' => min($share_prices),
             'highPrice' => max($share_prices),
             'offerCount' => count($share_prices),
-            'priceCurrency' => 'BDT',
+            'priceCurrency' => Format::currency(),
             'url' => $page_url,
         ];
     }
@@ -348,7 +348,7 @@ $facts = array_filter([
                         <label><?php echo esc_html(I18n::t('Name')); ?><input name="name" required autocomplete="name" value="<?php echo esc_attr((string) ($prefill['name'] ?? '')); ?>"></label>
                         <label><?php echo esc_html(I18n::t('Phone')); ?><input name="phone" required autocomplete="tel" value="<?php echo esc_attr((string) ($prefill['phone'] ?? '')); ?>"></label>
                         <label><?php echo esc_html(I18n::t('WhatsApp')); ?><input name="whatsapp" autocomplete="tel" value="<?php echo esc_attr((string) ($prefill['whatsapp'] ?? '')); ?>"></label>
-                        <label><?php echo esc_html(I18n::t('City')); ?><input name="city" placeholder="<?php echo esc_attr(I18n::t('Dhaka')); ?>" value="<?php echo esc_attr((string) ($prefill['city'] ?? '')); ?>"></label>
+                        <label><?php echo esc_html(I18n::t('City')); ?><input name="city" placeholder="<?php echo esc_attr(I18n::t((string) \Pothik\Country::get('city'))); ?>" value="<?php echo esc_attr((string) ($prefill['city'] ?? '')); ?>"></label>
                         <label><?php echo esc_html(I18n::t('Share')); ?>
                             <select name="share">
                                 <?php

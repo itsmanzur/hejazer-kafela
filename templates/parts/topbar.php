@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$share = $catalog_url === '' ? '' : 'https://wa.me/?text=' . rawurlencode(trim(I18n::t('Umrah packages from Dhaka') . "\n" . $catalog_url));
+$share = $catalog_url === '' ? '' : 'https://wa.me/?text=' . rawurlencode(trim(\Pothik\Front\Catalog::default_heading() . "\n" . $catalog_url));
 ?>
 <header class="bar">
     <div class="wrap">

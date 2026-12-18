@@ -67,7 +67,7 @@ foreach ($packages as $package) {
         $item['offers'] = [
             '@type' => 'Offer',
             'price' => $quad,
-            'priceCurrency' => 'BDT',
+            'priceCurrency' => Format::currency(),
         ];
     }
     $schema_items[] = [
@@ -126,7 +126,7 @@ $schema = [
         <div class="results-head">
             <div>
                 <h2 id="pk-count" data-pk-count aria-live="polite"><?php echo esc_html($count_label); ?></h2>
-                <p><?php echo esc_html(I18n::t('Prices are per person in Bangladeshi taka, quad share unless noted.')); ?></p>
+                <p><?php echo esc_html(Catalog::price_note()); ?></p>
             </div>
             <?php if ($chips !== []) : ?>
                 <div class="chips" data-pk-month>

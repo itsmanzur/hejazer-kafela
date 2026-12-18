@@ -91,6 +91,7 @@ final class Menu
             'ajax' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('pothik_admin'),
             'viewNonce' => View::nonce(),
+            'money' => \Pothik\Country::js(),
             'i18n' => [
                 'saved' => I18n::t('Saved.'),
                 'copied' => I18n::t('Copied.'),

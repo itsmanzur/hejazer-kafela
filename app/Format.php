@@ -15,18 +15,60 @@ if (!defined('ABSPATH')) {
 
 final class Format
 {
+    /**
+     * An amount with the site's currency symbol, grouped the way the site's country writes numbers.
+     */
     public static function money(int $amount): string
     {
         $negative = $amount < 0;
+        $digits = self::number(abs($amount));
+        $symbol = (string) Country::get('symbol');
+        $text = Country::get('symbol_after') ? $digits . ' ' . trim($symbol) : $symbol . $digits;
+
+        return ($negative ? '−' : '') . $text;
+    }
+
+    /**
+     * Digits grouped by the site's country: lakh and crore (1,45,000) or thousands (145,000).
+     */
+    public static function number(int $amount): string
+    {
+        $sep = (string) Country::get('thousands_sep');
         $digits = (string) abs($amount);
         if (strlen($digits) > 3) {
             $tail = substr($digits, -3);
             $head = substr($digits, 0, -3);
-            $head = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $head) ?? $head;
-            $digits = $head . ',' . $tail;
+            $pattern = Country::get('grouping') === 'lakh' ? '/\B(?=(\d{2})+(?!\d))/' : '/\B(?=(\d{3})+(?!\d))/';
+            $head = preg_replace($pattern, $sep, $head) ?? $head;
+            $digits = $head . $sep . $tail;
         }
 
-        return ($negative ? '−' : '') . '৳' . $digits;
+        return ($amount < 0 ? '−' : '') . $digits;
+    }
+
+    /**
+     * Same as number_format() but with the site's thousands separator. Kept for screens that never used
+     * lakh grouping, so their figures do not change.
+     */
+    public static function plain(int $amount): string
+    {
+        return number_format($amount, 0, '.', (string) Country::get('thousands_sep'));
+    }
+
+    /**
+     * Currency code for structured data and labels, for example BDT.
+     */
+    public static function currency(): string
+    {
+        return (string) Country::get('currency');
+    }
+
+    /**
+     * Currency symbol without padding, for an input prefix.
+     */
+    public static function symbol(): string
+    {
+        return trim((string) Country::get('symbol'));
     }
 
     /**
@@ -42,26 +84,23 @@ final class Format
             }
         }
 
-        return '880';
+        return (string) Country::get('dial');
     }
 
     /**
      * Normalize a phone number to standard international MSISDN format (digits only).
      */
-    public static function normalize_msisdn(string $raw, string $default_cc = '880'): string
+    public static function normalize_msisdn(string $raw, string $default_cc = ''): string
     {
         $digits = preg_replace('/\D+/', '', $raw) ?? '';
-        $cc = preg_replace('/\D+/', '', $default_cc) ?? '880';
-        if ($cc === '') {
-            $cc = '880';
-        }
+        $cc = preg_replace('/\D+/', '', $default_cc !== '' ? $default_cc : self::default_country_code()) ?? '';
 
         if (str_starts_with($digits, '00')) {
             $digits = substr($digits, 2);
         }
 
         // A number that already begins with the country code stays as it is.
-        if (($digits === '' || !str_starts_with($digits, $cc)) && str_starts_with($digits, '0')) {
+        if ($cc !== '' && ($digits === '' || !str_starts_with($digits, $cc)) && str_starts_with($digits, '0')) {
             $digits = $cc . substr($digits, 1);
         }
 
@@ -98,6 +137,7 @@ final class Format
         if ($amount <= 0) {
             return '';
         }
+        $lakh = Country::get('grouping') === 'lakh';
 
         if ($is_bn) {
             $bn_digits = [
@@ -149,7 +189,7 @@ final class Format
                 $parts[] = $bn_digits[$rest] ?? (string) $rest;
             }
 
-            return implode(' ', $parts) . ' টাকা মাত্র';
+            return implode(' ', $parts) . ' ' . (string) Country::get('word_bn') . ' মাত্র';
         }
 
         $ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -167,6 +207,22 @@ final class Format
             $r = $n % 100;
             return ($h > 0 ? $ones[$h] . ' hundred' . ($r > 0 ? ' ' : '') : '') . $w2($r);
         };
+
+        if (!$lakh) {
+            $parts = [];
+            $rem = $amount;
+            foreach ([1000000000 => 'billion', 1000000 => 'million', 1000 => 'thousand'] as $size => $name) {
+                if ($rem >= $size) {
+                    $parts[] = $w3(intdiv($rem, $size) % 1000) . ' ' . $name;
+                    $rem %= $size;
+                }
+            }
+            if ($rem > 0) {
+                $parts[] = $w3($rem);
+            }
+
+            return ucfirst(implode(' ', $parts)) . ' ' . (string) Country::get('word_en') . ' only';
+        }
 
         $crore = intdiv($amount, 10000000);
         $rem = $amount % 10000000;
@@ -190,7 +246,7 @@ final class Format
         }
 
         $str = implode(' ', array_filter($parts));
-        return ucfirst($str) . ' taka only';
+        return ucfirst($str) . ' ' . (string) Country::get('word_en') . ' only';
     }
 
     /**

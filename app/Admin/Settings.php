@@ -38,14 +38,22 @@ final class Settings
         $defaults = [
             'agency' => 'Hejazer Kafela',
             'agency_bn' => 'হেজাজের কাফেলা',
-            'phone' => '01711-000000',
-            'whatsapp' => '8801711000000',
+            'phone' => \Pothik\Country::is_bd() ? '01711-000000' : '',
+            'whatsapp' => \Pothik\Country::is_bd() ? '8801711000000' : '',
             'license' => '',
             'membership' => '',
             'logo_id' => 0,
             'logo_url' => '',
             'notification_emails' => (string) get_option('admin_email', ''),
-            'country_code' => '880',
+            'country_code' => (string) \Pothik\Country::get('dial'),
+            'country' => '',
+            'currency' => '',
+            'symbol' => '',
+            'symbol_after' => '',
+            'thousands_sep' => '',
+            'grouping' => '',
+            'channels' => '',
+            'city' => '',
             'rate_limit' => 5,
             'delete_on_uninstall' => false,
         ];
@@ -92,6 +100,21 @@ final class Settings
         $clean['license'] = isset($input['license']) ? sanitize_text_field((string) $input['license']) : '';
         $clean['membership'] = isset($input['membership']) ? sanitize_text_field((string) $input['membership']) : '';
 
+        // Country and money. An empty value means "use the country preset".
+        $country = isset($input['country']) ? strtoupper(sanitize_key((string) $input['country'])) : '';
+        $clean['country'] = isset(\Pothik\Country::presets()[$country]) ? $country : '';
+        $currency = isset($input['currency']) ? strtoupper((string) preg_replace('/[^A-Za-z]/', '', (string) $input['currency'])) : '';
+        $clean['currency'] = strlen($currency) === 3 ? $currency : '';
+        $clean['symbol'] = isset($input['symbol']) ? mb_substr(sanitize_text_field((string) $input['symbol']), 0, 6) : '';
+        $after = isset($input['symbol_after']) ? (string) $input['symbol_after'] : '';
+        $clean['symbol_after'] = in_array($after, ['0', '1'], true) ? $after : '';
+        $sep = isset($input['thousands_sep']) ? (string) $input['thousands_sep'] : '';
+        $clean['thousands_sep'] = in_array($sep, [',', '.', ' ', "'"], true) ? $sep : '';
+        $grouping = isset($input['grouping']) ? sanitize_key((string) $input['grouping']) : '';
+        $clean['grouping'] = in_array($grouping, ['lakh', 'intl'], true) ? $grouping : '';
+        $clean['channels'] = isset($input['channels']) ? mb_substr(sanitize_text_field((string) $input['channels']), 0, 200) : '';
+        $clean['city'] = isset($input['city']) ? mb_substr(sanitize_text_field((string) $input['city']), 0, 60) : '';
+
         // Logo
         $clean['logo_id'] = isset($input['logo_id']) ? absint($input['logo_id']) : 0;
         $clean['logo_url'] = isset($input['logo_url']) ? esc_url_raw((string) $input['logo_url']) : '';
@@ -105,8 +128,9 @@ final class Settings
         $clean['notification_emails'] = implode(', ', $emails);
 
         // Country code
-        $cc = isset($input['country_code']) ? (string) preg_replace('/\D+/', '', (string) $input['country_code']) : '880';
-        $clean['country_code'] = ($cc !== '' && strlen($cc) <= 5) ? $cc : '880';
+        $preset_cc = (string) (\Pothik\Country::presets()[$clean['country'] !== '' ? $clean['country'] : \Pothik\Country::code()]['dial'] ?? '');
+        $cc = isset($input['country_code']) ? (string) preg_replace('/\D+/', '', (string) $input['country_code']) : $preset_cc;
+        $clean['country_code'] = ($cc !== '' && strlen($cc) <= 5) ? $cc : $preset_cc;
 
         // Rate limit
         $limit = isset($input['rate_limit']) ? absint($input['rate_limit']) : 5;
@@ -195,6 +219,7 @@ final class Settings
         echo '<button type="button" class="btn pk-btn-ghost btn-ghost btn-sm btn-remove-logo" id="removeLogoBtn"' . ($has_logo ? '' : ' hidden') . '>' . esc_html(I18n::t('Remove logo')) . '</button>';
         echo '</div>'; // .card-pad
         echo '</div>'; // .card
+        self::render_money($settings);
         echo '</div>'; // Pane 1
 
         // Pane 2: Notifications
@@ -209,7 +234,7 @@ final class Settings
         echo '</div>'; // .card-pad
 
         echo '<div class="set-row pk-set-row">';
-        echo '<div><b>' . esc_html(I18n::t('Default country code')) . '</b><span class="sub">' . esc_html(I18n::t('Used when a pilgrim types 017… without +880')) . '</span></div>';
+        echo '<div><b>' . esc_html(I18n::t('Default country code')) . '</b><span class="sub">' . esc_html(\Pothik\Country::is_bd() ? I18n::t('Used when a pilgrim types 017… without +880') : sprintf(I18n::t('Used when a pilgrim types a number without +%s'), (string) \Pothik\Country::get('dial'))) . '</span></div>';
         echo '<div class="affix pk-affix set-row-affix"><i>+</i><input name="country_code" class="input" value="' . esc_attr((string) $settings['country_code']) . '"></div>';
         echo '</div>'; // .set-row
 
@@ -322,6 +347,65 @@ final class Settings
         Chrome::close();
     }
 
+    /**
+     * Country & money card. Every field left empty follows the country preset, shown as the placeholder.
+     *
+     * @param array<string, mixed> $settings
+     */
+    private static function render_money(array $settings): void
+    {
+        $code = \Pothik\Country::code();
+        $preset = \Pothik\Country::presets()[$code];
+        $saved = (string) ($settings['country'] ?? '');
+        $sep_names = [',' => '1,000', '.' => '1.000', ' ' => '1 000', "'" => "1'000"];
+
+        echo '<div class="card pk-card mt-14">';
+        echo '<div class="card-head pk-card-head"><h3>' . esc_html(I18n::t('Country & money')) . '</h3><span class="sub">' . esc_html(I18n::t('Leave a field empty to use the country default')) . '</span></div>';
+        echo '<div class="card-pad pk-card-pad"><div class="fgrid pk-fgrid">';
+
+        echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Country')) . '</span><select name="country">';
+        foreach (\Pothik\Country::presets() as $key => $row) {
+            $selected = ($saved !== '' ? $saved : $code) === $key;
+            echo '<option value="' . esc_attr($key) . '"' . selected($selected, true, false) . '>' . esc_html(I18n::t((string) $row['name'])) . '</option>';
+        }
+        echo '</select></label>';
+
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Currency code')) . '</span><input name="currency" maxlength="3" value="' . esc_attr((string) $settings['currency']) . '" placeholder="' . esc_attr((string) $preset['currency']) . '"></label>';
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Currency symbol')) . '</span><input name="symbol" maxlength="6" value="' . esc_attr((string) $settings['symbol']) . '" placeholder="' . esc_attr(trim((string) $preset['symbol'])) . '"></label>';
+
+        $after = (string) $settings['symbol_after'];
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Symbol position')) . '</span><select name="symbol_after">';
+        echo '<option value=""' . selected($after, '', false) . '>' . esc_html(I18n::t('Country default')) . '</option>';
+        echo '<option value="0"' . selected($after, '0', false) . '>' . esc_html(I18n::t('Before the amount')) . '</option>';
+        echo '<option value="1"' . selected($after, '1', false) . '>' . esc_html(I18n::t('After the amount')) . '</option>';
+        echo '</select></label>';
+
+        $sep = (string) $settings['thousands_sep'];
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Thousands separator')) . '</span><select name="thousands_sep">';
+        echo '<option value=""' . selected($sep, '', false) . '>' . esc_html(I18n::t('Country default')) . '</option>';
+        foreach ($sep_names as $value => $label) {
+            echo '<option value="' . esc_attr($value) . '"' . selected($sep, $value, false) . '>' . esc_html($label) . '</option>';
+        }
+        echo '</select></label>';
+
+        $grouping = (string) $settings['grouping'];
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Number grouping')) . '</span><select name="grouping">';
+        echo '<option value=""' . selected($grouping, '', false) . '>' . esc_html(I18n::t('Country default')) . '</option>';
+        echo '<option value="lakh"' . selected($grouping, 'lakh', false) . '>' . esc_html(I18n::t('Lakh and crore (1,45,000)')) . '</option>';
+        echo '<option value="intl"' . selected($grouping, 'intl', false) . '>' . esc_html(I18n::t('Thousand and million (145,000)')) . '</option>';
+        echo '</select></label>';
+
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Departure city')) . '</span><input name="city" value="' . esc_attr((string) $settings['city']) . '" placeholder="' . esc_attr((string) $preset['city']) . '"></label>';
+
+        $preset_channels = [];
+        foreach ((array) $preset['channels'] as $key) {
+            $preset_channels[] = \Pothik\Country::channel_label((string) $key);
+        }
+        echo '<label class="field pk-field span pk-span"><span>' . esc_html(I18n::t('Payment channels')) . ' <em>' . esc_html(I18n::t('comma separated, up to 8')) . '</em></span><input name="channels" value="' . esc_attr((string) $settings['channels']) . '" placeholder="' . esc_attr(implode(', ', $preset_channels)) . '"></label>';
+
+        echo '</div></div></div>';
+    }
+
     public static function ajax_test_email(): void
     {
         if (!check_ajax_referer('pothik_admin', 'nonce', false)) {
@@ -360,7 +444,13 @@ final class Settings
             $before = [];
         }
         $sanitized = self::sanitize($post);
+        $old_country = \Pothik\Country::code();
+        $new_country = $sanitized['country'] !== '' ? $sanitized['country'] : $old_country;
+        if ($new_country !== $old_country && (string) ($before['country_code'] ?? '') === $sanitized['country_code']) {
+            $sanitized['country_code'] = (string) (\Pothik\Country::presets()[$new_country]['dial'] ?? $sanitized['country_code']);
+        }
         update_option('pothik_settings', $sanitized, false);
+        \Pothik\Country::flush();
         do_action('pothik_settings_saved', $before, $sanitized);
 
         wp_safe_redirect(View::url('pothik-settings', ['updated' => 1]));

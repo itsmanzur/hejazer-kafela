@@ -320,7 +320,7 @@ final class PackageStore
     {
         $rows = self::all();
         if (!self::has_demo()) {
-            $sample = self::defaults();
+            $sample = Country::localize_demo(self::defaults());
             $sample['id'] = 'sample';
             $sample['demo'] = true;
             $sample['status'] = 'published';
@@ -649,7 +649,7 @@ final class PackageStore
 
         $prices = [];
         foreach (array_keys($base['prices']) as $key) {
-            $prices[$key] = isset($post['price_' . $key]) ? absint($post['price_' . $key]) : 0;
+            $prices[$key] = isset($post['price_' . $key]) ? absint(preg_replace('/\D+/', '', (string) $post['price_' . $key])) : 0;
         }
 
         $status = isset($post['status']) && in_array($post['status'], ['draft', 'published'], true)

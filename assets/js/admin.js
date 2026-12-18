@@ -10,6 +10,25 @@
     window.pothikAdmin = window.pothikAdmin || {};
     var config = window.pothikAdmin;
     var i18n = config.i18n || {};
+    var moneyCfg = config.money || {};
+    function pkGroup(digits, cfg) {
+        cfg = cfg || {};
+        var sep = typeof cfg.sep === 'string' ? cfg.sep : ',';
+        var lakh = cfg.group ? cfg.group === 'lakh' : true;
+        digits = String(digits).replace(/\D/g, '');
+        if (digits.length > 3) {
+            var tail = digits.slice(-3);
+            var head = digits.slice(0, -3).replace(lakh ? /\B(?=(\d{2})+(?!\d))/g : /\B(?=(\d{3})+(?!\d))/g, sep);
+            digits = head + sep + tail;
+        }
+        return digits;
+    }
+    function pkMoney(amount, cfg) {
+        cfg = cfg || {};
+        var symbol = typeof cfg.symbol === 'string' ? cfg.symbol : '৳';
+        var digits = pkGroup(Math.abs(parseInt(amount, 10) || 0), cfg);
+        return cfg.after ? digits + ' ' + symbol.trim() : symbol + digits;
+    }
 
     function teamData() {
         var node = document.getElementById('pkTeamData');
@@ -1152,14 +1171,9 @@
     }
 
     function money(raw) {
-        var digits = String(Math.abs(parseInt(raw, 10) || 0));
-        if (digits.length > 3) {
-            var tail = digits.slice(-3);
-            var head = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-            digits = head + ',' + tail;
-        }
-        return '৳' + digits;
+        return pkMoney(raw, moneyCfg);
     }
+
 
     function escapeHtml(str) {
         var div = document.createElement('div');
@@ -1865,15 +1879,9 @@
         // Money formatting helper (South-Asian grouping e.g. 1,45,000)
         function formatSouthAsian(val) {
             var str = (val + '').replace(/\D/g, '');
-            if (!str) return '';
-            var lastThree = str.substring(str.length - 3);
-            var rest = str.substring(0, str.length - 3);
-            if (rest !== '') {
-                lastThree = ',' + lastThree;
-                rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-            }
-            return rest + lastThree;
+            return str ? pkGroup(str, moneyCfg) : '';
         }
+
 
         document.querySelectorAll('[data-money-in]').forEach(function (inp) {
             inp.addEventListener('input', function () {
@@ -1993,7 +2001,8 @@
 
             var initDays = (itinArea.value || '').split('\n').filter(function (s) { return s.trim() !== ''; });
             if (initDays.length === 0) {
-                initDays = ['Dhaka → Jeddah, transfer to Makkah, perform Umrah', 'Masjid al-Haram, ibadah', 'Train to Madinah', 'Madinah ziyarah', 'Madinah → Dhaka'];
+                var fromCity = typeof moneyCfg.city === 'string' ? moneyCfg.city : 'Dhaka';
+                initDays = [(fromCity ? fromCity + ' → ' : '') + 'Jeddah, transfer to Makkah, perform Umrah', 'Masjid al-Haram, ibadah', 'Train to Madinah', 'Madinah ziyarah', 'Madinah' + (fromCity ? ' → ' + fromCity : '')];
             }
             renderTimeline(initDays);
 
@@ -2529,7 +2538,7 @@
             if (!n || n <= 0) return '';
             var isBn = document.documentElement.lang && document.documentElement.lang.indexOf('bn') !== -1;
             if (isBn) {
-                var bnNums = ['', 'এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়', 'সাত', 'আট', 'নয়', 'দশ', 'এগারো', 'বারো', 'তেরো', 'চৌদ্দ', 'পনেরো', 'ষোলো', 'সতেরো', 'আঠারো', 'উনিশ', 'বিশ', 'একুশ', 'বাইশ', 'তেইশ', 'চব্বিশ', 'পঁচিশ', 'ছাব্বিশ', 'সাতাশ', 'আটাশ', 'উনত্রিশ', 'ত্রিশ', 'একত্রিশ', 'বত্রিশ', 'তেত্রিশ', 'চৌত্রিশ', 'পঁয়ত্রিশ', 'ছত্রিশ', 'সাঁইত্রিশ', 'আটত্রিশ', 'উনচল্লিশ', 'চল্লিশ', 'একচল্লিশ', 'বিয়াল্লিশ', 'তেতাল্লিশ', 'চুয়াল্লিশ', 'পঁয়তাল্লিশ', 'ছেচল্লিশ', 'সাতচল্লিশ', 'আটচল্লিশ', 'উনপঞ্চাশ', 'পঞ্চাশ', 'একান্ন', 'বায়ান্ন', 'তিপ্পান্ন', 'চুয়ান্ন', 'পঞ্চান্ন', 'ছাপ্পান্ন', 'সাতান্ন', 'আটান্ন', 'উনষাট', 'ষাট', 'একষট্টি', 'বাষট্টি', 'তেষট্টি', 'চৌষট্টি', 'পঁয়ষট্টি', 'ছেষট্টি', 'সাতষট্টি', 'আটষট্টি', 'উনসত্তর', 'সত্তর', 'একাত্তর', 'বাহাত্তর', 'তিয়াত্তর', 'চুয়াত্তর', 'পঁচাত্তর', 'ছিয়াত্তর', 'সাতাত্তর', 'আটাত্তর', 'উনআশি', 'একাশি', 'বিরাশি', 'তিরাশি', 'চুরাশি', 'পঁচাশি', 'ছিয়াশি', 'সাতাশি', 'অষ্টআশি', 'ঊননব্বই', 'নব্বই', 'একানব্বই', 'বিরানব্বই', 'তিরানব্বই', 'চুরানব্বই', 'পঁচানব্বই', 'ছিয়ানব্বই', 'সাতানব্বই', 'আটানব্বই', 'নিরানব্বই'];
+                var bnNums = ['', 'এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়', 'সাত', 'আট', 'নয়', 'দশ', 'এগারো', 'বারো', 'তেরো', 'চৌদ্দ', 'পনেরো', 'ষোলো', 'সতেরো', 'আঠারো', 'উনিশ', 'বিশ', 'একুশ', 'বাইশ', 'তেইশ', 'চব্বিশ', 'পঁচিশ', 'ছাব্বিশ', 'সাতাশ', 'আটাশ', 'উনত্রিশ', 'ত্রিশ', 'একত্রিশ', 'বত্রিশ', 'তেত্রিশ', 'চৌত্রিশ', 'পঁয়ত্রিশ', 'ছত্রিশ', 'সাঁইত্রিশ', 'আটত্রিশ', 'উনচল্লিশ', 'চল্লিশ', 'একচল্লিশ', 'বিয়াল্লিশ', 'তেতাল্লিশ', 'চুয়াল্লিশ', 'পঁয়তাল্লিশ', 'ছেচল্লিশ', 'সাতচল্লিশ', 'আটচল্লিশ', 'উনপঞ্চাশ', 'পঞ্চাশ', 'একান্ন', 'বায়ান্ন', 'তিপ্পান্ন', 'চুয়ান্ন', 'পঞ্চান্ন', 'ছাপ্পান্ন', 'সাতান্ন', 'আটান্ন', 'উনষাট', 'ষাট', 'একষট্টি', 'বাষট্টি', 'তেষট্টি', 'চৌষট্টি', 'পঁয়ষট্টি', 'ছেষট্টি', 'সাতষট্টি', 'আটষট্টি', 'উনসত্তর', 'সত্তর', 'একাত্তর', 'বাহাত্তর', 'তিয়াত্তর', 'চুয়াত্তর', 'পঁচাত্তর', 'ছিয়াত্তর', 'সাতাত্তর', 'আটাত্তর', 'উনআশি', 'আশি', 'একাশি', 'বিরাশি', 'তিরাশি', 'চুরাশি', 'পঁচাশি', 'ছিয়াশি', 'সাতাশি', 'অষ্টআশি', 'ঊননব্বই', 'নব্বই', 'একানব্বই', 'বিরানব্বই', 'তিরানব্বই', 'চুরানব্বই', 'পঁচানব্বই', 'ছিয়ানব্বই', 'সাতানব্বই', 'আটানব্বই', 'নিরানব্বই'];
                 var cr = Math.floor(n / 1e7);
                 var lk = Math.floor(n / 1e5) % 100;
                 var th = Math.floor(n / 1e3) % 100;
@@ -2540,10 +2549,22 @@
                 if (th) p.push((bnNums[th] || th) + ' হাজার');
                 if (Math.floor(r / 100)) p.push((bnNums[Math.floor(r / 100)] || '') + ' শত');
                 if (r % 100) p.push(bnNums[r % 100] || (r % 100));
-                return p.join(' ') + ' টাকা মাত্র';
+                return p.join(' ') + ' ' + (moneyCfg.wordBn || 'টাকা') + ' মাত্র';
             }
 
             var s = [];
+            if (moneyCfg.group && moneyCfg.group !== 'lakh') {
+                var left = n;
+                [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']].forEach(function (unit) {
+                    if (left >= unit[0]) {
+                        s.push(w3(Math.floor(left / unit[0]) % 1000) + ' ' + unit[1]);
+                        left = left % unit[0];
+                    }
+                });
+                if (left) s.push(w3(left));
+                var intl = s.join(' ');
+                return intl ? intl.charAt(0).toUpperCase() + intl.slice(1) + ' ' + (moneyCfg.wordEn || 'taka') + ' only' : '';
+            }
             var cr2 = Math.floor(n / 1e7);
             var lk2 = Math.floor(n / 1e5) % 100;
             var th2 = Math.floor(n / 1e3) % 100;
@@ -2553,24 +2574,18 @@
             if (th2) s.push(w2(th2) + ' thousand');
             if (r2) s.push(w3(r2));
             var full = s.join(' ');
-            return full ? full.charAt(0).toUpperCase() + full.slice(1) + ' taka only' : '';
+            return full ? full.charAt(0).toUpperCase() + full.slice(1) + ' ' + (moneyCfg.wordEn || 'taka') + ' only' : '';
         }
 
         function formatMoneySA(val) {
             var str = (val + '').replace(/\D/g, '');
-            if (!str) return '0';
-            var lastThree = str.substring(str.length - 3);
-            var rest = str.substring(0, str.length - 3);
-            if (rest !== '') {
-                lastThree = ',' + lastThree;
-                rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-            }
-            return rest + lastThree;
+            return str ? pkGroup(str, moneyCfg) : '0';
         }
+
 
         function updateSlip() {
             var rawAmt = rcAmt ? parseInt(rcAmt.value.replace(/\D/g, '') || '0', 10) : 0;
-            var newAmtStr = '৳' + formatMoneySA(rawAmt);
+            var newAmtStr = pkMoney(rawAmt, moneyCfg);
 
             if (sAmt) {
                 if (sAmt.textContent !== newAmtStr) {
@@ -2589,7 +2604,7 @@
 
             var checkedCh = form.querySelector('input[name="channel"]:checked');
             if (sCh && checkedCh) {
-                var chLabels = { bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', bank: 'Bank', cash: 'Cash' };
+                var chLabels = moneyCfg.channels || { bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', bank: 'Bank', cash: 'Cash' };
                 sCh.textContent = chLabels[checkedCh.value] || checkedCh.value;
             }
 

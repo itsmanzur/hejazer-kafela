@@ -245,7 +245,7 @@ final class ReceiptStore
     public static function load_demo(): void
     {
         if (!self::has_demo()) {
-            self::insert(self::sample());
+            self::insert(Country::localize_demo(self::sample()));
         }
     }
 
@@ -267,13 +267,14 @@ final class ReceiptStore
         check_admin_referer('pothik_save_receipt');
 
         $channel = I18n::canonical('channel', isset($_POST['channel']) ? sanitize_text_field(wp_unslash((string) $_POST['channel'])) : '');
-        if (!in_array($channel, ['bkash', 'nagad', 'rocket', 'bank', 'cash'], true)) {
+        $channel = substr(sanitize_key($channel), 0, 26);
+        if (!in_array($channel, Country::channel_keys(), true)) {
             $channel = 'cash';
         }
 
         $after = [
             'name' => mb_substr(isset($_POST['name']) ? sanitize_text_field(wp_unslash((string) $_POST['name'])) : '', 0, 80),
-            'amount' => (string) absint(isset($_POST['amount']) ? str_replace(',', '', sanitize_text_field(wp_unslash((string) $_POST['amount']))) : 0),
+            'amount' => (string) absint(isset($_POST['amount']) ? (string) preg_replace('/\D+/', '', sanitize_text_field(wp_unslash((string) $_POST['amount']))) : 0),
             'channel' => $channel,
             'trx' => mb_substr(isset($_POST['trx']) ? sanitize_text_field(wp_unslash((string) $_POST['trx'])) : '', 0, 40),
             'date' => mb_substr(isset($_POST['date']) ? sanitize_text_field(wp_unslash((string) $_POST['date'])) : '', 0, 20),

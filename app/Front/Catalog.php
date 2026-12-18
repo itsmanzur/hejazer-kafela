@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Pothik\Front;
 
+use Pothik\Country;
 use Pothik\Format;
 use Pothik\I18n;
 
@@ -90,10 +91,10 @@ final class Catalog
      */
     public static function heading_html(): string
     {
-        $text = apply_filters('pothik_catalog_heading', I18n::t('Umrah packages from Dhaka'));
+        $text = apply_filters('pothik_catalog_heading', self::default_heading());
         $text = is_string($text) ? trim($text) : '';
         if ($text === '') {
-            $text = I18n::t('Umrah packages from Dhaka');
+            $text = self::default_heading();
         }
         $words = preg_split('/\s+/u', $text) ?: [];
         if (count($words) < 3) {
@@ -106,9 +107,62 @@ final class Catalog
 
     public static function heading_plain(): string
     {
-        $text = apply_filters('pothik_catalog_heading', I18n::t('Umrah packages from Dhaka'));
+        $text = apply_filters('pothik_catalog_heading', self::default_heading());
 
-        return is_string($text) && trim($text) !== '' ? trim($text) : I18n::t('Umrah packages from Dhaka');
+        return is_string($text) && trim($text) !== '' ? trim($text) : self::default_heading();
+    }
+
+    /**
+     * "Umrah packages from {city}", or "Umrah packages" when the office set no departure city.
+     */
+    public static function default_heading(): string
+    {
+        $city = (string) Country::get('city');
+        if ($city === 'Dhaka') {
+            return I18n::t('Umrah packages from Dhaka');
+        }
+
+        return $city === '' ? I18n::t('Umrah packages') : sprintf(I18n::t('Umrah packages from %s'), $city);
+    }
+
+    /**
+     * "Prices are per person in …" with the site's currency.
+     */
+    public static function price_note(): string
+    {
+        if (Country::get('currency') === 'BDT') {
+            return I18n::t('Prices are per person in Bangladeshi taka, quad share unless noted.');
+        }
+        $name = (string) Country::get('currency_name');
+        if (Country::get('currency') !== (string) (Country::presets()[Country::code()]['currency'] ?? '')) {
+            $name = (string) Country::get('currency');
+        }
+
+        return sprintf(I18n::t('Prices are per person in %s, quad share unless noted.'), $name);
+    }
+
+    /**
+     * "bKash, Nagad, bank or cash." built from the payment channels the site offers.
+     */
+    public static function pay_line(): string
+    {
+        if (Country::is_bd() && Country::get('channels') === ['bkash', 'nagad', 'rocket', 'bank', 'cash']) {
+            return I18n::t('bKash, Nagad, bank or cash.');
+        }
+        $labels = [];
+        foreach (Country::channels() as $key => $meta) {
+            $label = Country::channel_label((string) $key);
+            // Plain words like bank, card and cash stay lower case inside the sentence.
+            $labels[] = in_array($key, ['bank', 'card', 'cash'], true) && !I18n::is_bn() ? strtolower($label) : $label;
+        }
+        $last = array_pop($labels);
+        if ($last === null) {
+            return '';
+        }
+
+        $line = $labels === [] ? $last : implode(', ', $labels) . ' ' . I18n::t('or') . ' ' . $last;
+
+        return (I18n::is_bn() ? $line : ucfirst($line)) . (I18n::is_bn() ? '।' : '.');
     }
 
     /**
@@ -201,7 +255,7 @@ final class Catalog
             ['title' => I18n::t('Choose a package'), 'text' => I18n::t('Compare days, hotels and price.')],
             ['title' => I18n::t('Send an inquiry'), 'text' => I18n::t('Name, phone and room share.')],
             ['title' => I18n::t('Office replies'), 'text' => I18n::t('On WhatsApp or a phone call.')],
-            ['title' => I18n::t('Pay the deposit'), 'text' => I18n::t('bKash, Nagad, bank or cash.')],
+            ['title' => I18n::t('Pay the deposit'), 'text' => self::pay_line()],
         ];
         $filtered = apply_filters('pothik_catalog_steps', $steps);
         if (!is_array($filtered)) {
@@ -240,7 +294,7 @@ final class Catalog
             return $empty;
         }
 
-        $zone = new \DateTimeZone('Asia/Dhaka');
+        $zone = Country::timezone();
         $fmt = new \IntlDateFormatter(
             'en_US@calendar=islamic-umalqura',
             \IntlDateFormatter::NONE,

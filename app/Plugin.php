@@ -72,6 +72,8 @@ final class Plugin
 
     public static function activate(): void
     {
+        // Decide the country before this install creates any option, so a new site is not taken for an old one.
+        Country::ensure();
         InquiryRepository::init_table();
         InquiryRepository::maybe_migrate();
 
@@ -194,7 +196,7 @@ final class Plugin
 
         PackageStore::load_demo();
         if (!InquiryRepository::has_demo()) {
-            $sample = InquiryStore::sample();
+            $sample = Country::localize_demo(InquiryStore::sample());
             $sample['demo'] = 1;
             $sample['uuid'] = 'demo-inquiry-1';
             InquiryRepository::insert($sample);

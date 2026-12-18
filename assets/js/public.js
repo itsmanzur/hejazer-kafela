@@ -1,3 +1,25 @@
+window.pothikMoney = (function () {
+    function pkGroup(digits, cfg) {
+        cfg = cfg || {};
+        var sep = typeof cfg.sep === 'string' ? cfg.sep : ',';
+        var lakh = cfg.group ? cfg.group === 'lakh' : true;
+        digits = String(digits).replace(/\D/g, '');
+        if (digits.length > 3) {
+            var tail = digits.slice(-3);
+            var head = digits.slice(0, -3).replace(lakh ? /\B(?=(\d{2})+(?!\d))/g : /\B(?=(\d{3})+(?!\d))/g, sep);
+            digits = head + sep + tail;
+        }
+        return digits;
+    }
+    function pkMoney(amount, cfg) {
+        cfg = cfg || {};
+        var symbol = typeof cfg.symbol === 'string' ? cfg.symbol : '৳';
+        var digits = pkGroup(Math.abs(parseInt(amount, 10) || 0), cfg);
+        return cfg.after ? digits + ' ' + symbol.trim() : symbol + digits;
+    }
+    return pkMoney;
+})();
+
 (function () {
     var fields = document.querySelectorAll('input[name="ref"]');
     if (!fields.length) {
@@ -39,14 +61,9 @@
     var infants = document.querySelector('.pk-inquiry input[name="infants"]');
 
     function money(amount) {
-        var digits = String(Math.abs(parseInt(amount, 10) || 0));
-        if (digits.length > 3) {
-            var tail = digits.slice(-3);
-            var head = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-            digits = head + ',' + tail;
-        }
-        return '৳' + digits;
+        return window.pothikMoney(amount, (window.pothikPublic && window.pothikPublic.money) || {});
     }
+
 
     function count(input) {
         var value = parseInt(input && input.value, 10);
@@ -138,14 +155,9 @@
         return i18n[key] || fallback;
     }
     function money(amount) {
-        var digits = String(Math.abs(parseInt(amount, 10) || 0));
-        if (digits.length > 3) {
-            var tail = digits.slice(-3);
-            var head = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
-            digits = head + ',' + tail;
-        }
-        return '৳' + digits;
+        return window.pothikMoney(amount, (window.pothikPublic && window.pothikPublic.money) || {});
     }
+
     function text(node, value) {
         if (node) {
             node.textContent = value;
