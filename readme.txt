@@ -4,7 +4,7 @@ Tags: umrah, hajj, travel agency, package, inquiry
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,9 +12,11 @@ Create Umrah and Hajj package landing pages, collect pilgrim inquiries with What
 
 == Description ==
 
-**Hejazer Kafela** is a lightweight, purpose-built WordPress plugin crafted specifically for Umrah and Hajj travel agencies in Bangladesh and South Asia.
+**Hejazer Kafela** is a lightweight, purpose-built WordPress plugin for Umrah and Hajj travel agencies in any country.
 
-**Made for Bangladeshi agencies:** the whole site and dashboard switch between Bengali and English, prices are in taka (BDT), and receipts cover bKash, Nagad and Rocket.
+**Your country, your currency:** pick your country in Settings and the currency, number grouping, payment channels, dialling code and departure city follow. Presets for Bangladesh, Pakistan, India, Indonesia, Malaysia, the United Kingdom and the United States, or set your own.
+
+**Made with Bangladeshi agencies in mind:** the whole site and dashboard switch between Bengali and English, prices are in taka (BDT) with lakh grouping, and receipts cover bKash, Nagad and Rocket.
 
 **বাংলাদেশি হজ ও উমরাহ এজেন্সির জন্য:** পুরো সাইট আর ড্যাশবোর্ড বাংলা ও ইংরেজিতে, দাম টাকায়, আর bKash, Nagad, Rocket-এর রসিদ।
 
@@ -30,7 +32,8 @@ An optional add-on plugin, Hejazer Kafela Pro, is available separately. Everythi
 * **Smart Spam Protection**: A nonce-protected, cache-friendly inquiry form with a honeypot, a signed time-trap and configurable IP rate limiting.
 * **Instant Email Notifications**: Get notified via `wp_mail` the moment a pilgrim sends an inquiry, complete with a direct one-tap WhatsApp link to reply immediately.
 * **Licence and Membership**: Show your Hajj & Umrah licence number and association membership (such as HAAB or ATAB) on every package and catalog page.
-* **Payment Receipt Slips**: Generate, print, or copy branded payment proof slips with bKash, Nagad, Rocket, Bank, and Cash channels. Every receipt you save is kept in a list you can open, edit, print or delete.
+* **Country Presets**: Currency code and symbol, lakh or thousand grouping, payment channels, dialling code, amount in words and departure city for your country. Every value can be changed.
+* **Payment Receipt Slips**: Generate, print, or copy branded payment proof slips with your own payment channels (bKash, Nagad, Rocket, JazzCash, UPI, bank, card, cash…). Every receipt you save is kept in a list you can open, edit, print or delete.
 * **Bilingual English & Bengali (বাংলা)**: Seamless native language toggle with full translation coverage.
 * **Self-Hosted Typography**: Includes subsetted WOFF2 fonts (Noto Sans Bengali and Source Sans 3) for lightning-fast, privacy-friendly page loads without external Google Fonts dependencies.
 * **Shortcodes Included**: Easily embed packages anywhere with `[hejazer_kafela_package id="..."]` or show your entire package offering with `[hejazer_kafela_catalog]`. The older `[pothik_package]`, `[pothik_catalog]` and `[pothik]` shortcodes keep working.
@@ -128,6 +131,14 @@ Hejazer Kafela stores the following. Its text is also added to the site's privac
 * **Cookie `pothik_lang`.** When a visitor picks English or Bengali, the choice (`en` or `bn`) is stored in a first-party cookie (set by a small script, SameSite=Lax) for one year. For a signed-in user it is also saved in their profile as the user meta `pothik_lang`.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: country presets. Pick Bangladesh, Pakistan, India, Indonesia, Malaysia, the United Kingdom, the United States or Other in Settings → Agency → Country & money.
+* Currency symbol and code, number grouping (1,45,000 or 145,000), thousands separator, payment channels, dialling code and departure city follow the country, and each can be set by hand.
+* Prices, receipts, amount in words, structured data, the catalog heading and the demo data use the site's country.
+* Sites updating from an earlier version stay on Bangladesh, so nothing they see changes.
+* Fixed: the Bengali amount in words on the receipt preview was one number off from 80 to 99.
+* Prices and receipt amounts accept any thousands separator.
 
 = 1.1.0 =
 * Package pages now carry TouristTrip structured data (share prices in BDT and the agency), so search engines can show the price.
