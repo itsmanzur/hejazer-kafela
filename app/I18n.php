@@ -49,6 +49,8 @@ final class I18n
         'Umrah packages from %s' => 'উমরা প্যাকেজ %s থেকে',
         'Prices are per person in %s, quad share unless noted.' => 'দাম জনপ্রতি, %s-এ; উল্লেখ না থাকলে কোয়াড শেয়ার।',
         'or' => 'বা',
+        'A Quad pilgrim at %s uses this rule. Changing the rule only affects pilgrims linked from now on.' => '%s দামের কোয়াড হাজির ক্ষেত্রে এই নিয়ম। নিয়ম বদলালে শুধু এখন থেকে যুক্ত হাজিদের ওপর প্রভাব পড়বে।',
+        'Payment number shown to pilgrims' => 'হাজিদের দেখানো পেমেন্ট নম্বর',
         '%d nights do not fit inside %d days' => '%d রাত %d দিনের মধ্যে মেলে না',
         '%d nights fit inside %d days' => '%d রাত %d দিনের মধ্যে মিলেছে',
         'Actions' => 'কার্যক্রম',
