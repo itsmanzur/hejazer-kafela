@@ -16,7 +16,7 @@ Create Umrah and Hajj package landing pages, collect pilgrim inquiries with What
 
 **Your country, your currency:** pick your country in Settings and the currency, number grouping, payment channels, dialling code and departure city follow. Presets for Bangladesh, Pakistan, India, Indonesia, Malaysia, the United Kingdom and the United States, or set your own.
 
-**Made with Bangladeshi agencies in mind:** the whole site and dashboard switch between Bengali and English, prices are in taka (BDT) with lakh grouping, and receipts cover bKash, Nagad and Rocket.
+**Made with Bangladeshi agencies in mind:** the whole site and dashboard switch between Bengali and English, prices default to taka (BDT) with lakh grouping, and receipts cover bKash, Nagad and Rocket.
 
 **বাংলাদেশি হজ ও উমরাহ এজেন্সির জন্য:** পুরো সাইট আর ড্যাশবোর্ড বাংলা ও ইংরেজিতে, দাম টাকায়, আর bKash, Nagad, Rocket-এর রসিদ।
 
@@ -26,7 +26,7 @@ An optional add-on plugin, Hejazer Kafela Pro, is available separately. Everythi
 
 ### Key Features
 
-* **Package Landing Pages**: Showcase days, Makkah & Madinah hotels, walking distance in meters to the Haram and the Prophet's Mosque, star ratings, flight routes, and detailed Quad/Triple/Double/Single pricing in BDT.
+* **Package Landing Pages**: Showcase days, Makkah & Madinah hotels, walking distance in meters to the Haram and the Prophet's Mosque, star ratings, flight routes, and detailed Quad/Triple/Double/Single pricing in your currency.
 * **Instant WhatsApp Integration**: Visitors can inquire and immediately tap "Chat with the office on WhatsApp" with pre-filled details (name, package, room share, and number of pilgrims).
 * **Reliable Lead Capture**: No lost leads. Uses custom database tables (`{$wpdb->prefix}pothik_inquiries`) with pagination and one-click UTF-8 CSV export for Excel.
 * **Smart Spam Protection**: A nonce-protected, cache-friendly inquiry form with a honeypot, a signed time-trap and configurable IP rate limiting.
