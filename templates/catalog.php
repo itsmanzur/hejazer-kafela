@@ -90,7 +90,7 @@ $schema = [
         <?php include __DIR__ . '/parts/hero.php'; ?>
     <?php endif; ?>
 
-    <main class="wrap" id="packages">
+    <<?php echo $hero ? 'main' : 'div'; ?> class="wrap" id="packages">
         <?php if ($show_finder && $budget['max'] > 0) : ?>
             <form class="finder" data-pk-finder action="" method="get" aria-label="<?php echo esc_attr(I18n::t('Find a package')); ?>">
                 <label class="f-field">
@@ -174,7 +174,7 @@ $schema = [
             <?php include __DIR__ . '/parts/steps.php'; ?>
             <?php include __DIR__ . '/parts/cta.php'; ?>
         <?php endif; ?>
-    </main>
+    </<?php echo $hero ? 'main' : 'div'; ?>>
 
     <?php if ($hero) : ?>
         <?php include __DIR__ . '/parts/footer.php'; ?>

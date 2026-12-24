@@ -1,0 +1,20 @@
+/* Design library window and its button in the editor header. */
+.hk-lib-open.components-button { margin-inline: 8px; background: #1b4336; color: #fff; white-space: nowrap; }
+.hk-lib-open.components-button:hover, .hk-lib-open.components-button:focus { background: #24563f; color: #fff; }
+.hk-lib-slot { display: inline-flex; align-items: center; }
+.hk-lib .components-modal__content { padding: 0; }
+.hk-lib .components-modal__content > div:last-child { height: 100%; }
+.hk-lib-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
+.hk-lib-side { padding: 20px 16px; border-right: 1px solid #ddd; overflow: auto; }
+.hk-lib-side .components-button { width: 100%; justify-content: space-between; margin-top: 2px; }
+.hk-lib-side .components-button.is-on { background: #e3efe8; color: #0f2a21; font-weight: 600; }
+.hk-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; align-content: start; grid-auto-rows: max-content; padding: 24px; overflow: auto; background: #f0f0f0; }
+.hk-lib-card { background: #fff; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.hk-lib-view { max-height: 300px; min-height: 120px; overflow: hidden; }
+.hk-lib-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid #ddd; margin-top: auto; }
+@media (max-width: 782px) {
+    .hk-lib-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+    .hk-lib-side { border-right: 0; border-bottom: 1px solid #ddd; max-height: 190px; }
+    .hk-lib-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+}
+@media (max-width: 960px) { .hk-lib-open.components-button { padding: 0 8px; } }

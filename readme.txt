@@ -36,6 +36,8 @@ An optional add-on plugin, Hejazer Kafela Pro, is available separately. Everythi
 * **Payment Receipt Slips**: Generate, print, or copy branded payment proof slips with your own payment channels (bKash, Nagad, Rocket, JazzCash, UPI, bank, card, cash…). Every receipt you save is kept in a list you can open, edit, print or delete.
 * **Bilingual English & Bengali (বাংলা)**: Seamless native language toggle with full translation coverage.
 * **Self-Hosted Typography**: Includes subsetted WOFF2 fonts (Noto Sans Bengali and Source Sans 3) for lightning-fast, privacy-friendly page loads without external Google Fonts dependencies.
+* **Blocks and a Design Library**: Build your pages in the WordPress editor. The "Hejazer designs" button opens ready sections and pages (banners, packages, booking steps, services, team, photos, questions, contact, header and footer). Pick one, then change every word, colour and picture in the editor.
+* **Package Parts as Blocks**: Show a whole package, or place its hotels, prices, day list and inquiry form as separate blocks in your own order.
 * **Shortcodes Included**: Easily embed packages anywhere with `[hejazer_kafela_package id="..."]` or show your entire package offering with `[hejazer_kafela_catalog]`. The older `[pothik_package]`, `[pothik_catalog]` and `[pothik]` shortcodes keep working.
 
 == Installation ==
@@ -55,6 +57,9 @@ Inquiries are saved directly to your WordPress database table with pagination an
 
 = Can I customize the office phone and WhatsApp for individual packages? =
 Yes. By default, packages inherit the agency phone and WhatsApp numbers defined in **Hejazer Kafela → Settings**. However, each package can optionally specify its own contact details to override global settings.
+
+= Can I build my pages with blocks? =
+Yes. Open a page in the WordPress editor and press **Hejazer designs** to add a ready section or a whole page. The blocks are also in the block inserter under Hejazer Kafela.
 
 = Can I use shortcodes? =
 Yes. Use `[hejazer_kafela_package id="package_id"]` to embed a single package or `[hejazer_kafela_catalog]` to display your package catalog on any post, page, or block layout.
@@ -110,6 +115,7 @@ Add-ons extend Hejazer Kafela through these hooks. The free plugin does not ship
 * `pothik_referral_cookie` — whether to store a referral code in the `pothik_ref` cookie. Default true. Return false to leave the cookie unset. The form still keeps a `ref` field for the same visit.
 * `pothik_demo_data` — after demo data is loaded or removed. Argument: `loaded` or `removed`.
 * `pothik_notify_email` — the new-inquiry email before it is sent. Argument: an array with `to`, `subject`, `message`, `headers` and `inquiry`. Return false to send nothing.
+* `pothik_register_designs` — add designs to the design library. No arguments. Runs once, after the built-in designs are registered.
 * `pothik_trusted_proxy_headers` — server headers to trust for the visitor address used by the rate limit, for example `HTTP_X_FORWARDED_FOR`. Argument: an array of header names. Default: empty.
 
 == External services ==
@@ -133,6 +139,10 @@ Hejazer Kafela stores the following. Its text is also added to the site's privac
 == Changelog ==
 
 = 1.2.0 =
+* New: blocks for the package catalog, a package, each part of a package (hotels, prices, days, included, inquiry form, terms) and the office contact.
+* New: a design library inside the editor, with ready sections and pages in English and Bengali.
+* New: "Hejazer Kafela: blank page" page template for pages built from the header, sections and footer designs.
+* Pages that use the shortcodes look the same as before.
 * New: country presets. Pick Bangladesh, Pakistan, India, Indonesia, Malaysia, the United Kingdom, the United States or Other in Settings → Agency → Country & money.
 * Currency symbol and code, number grouping (1,45,000 or 145,000), thousands separator, payment channels, dialling code and departure city follow the country, and each can be set by hand.
 * Prices, receipts, amount in words, structured data, the catalog heading and the demo data use the site's country.

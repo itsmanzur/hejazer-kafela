@@ -30,6 +30,9 @@ final class PackagePage
     private static bool $catalog_css = false;
 
     private static bool $script_ready = false;
+
+    private static bool $embedded = false;
+
     public static function url(string $id = ''): string
     {
         $page_id = (int) get_option('pothik_page_id');
@@ -55,6 +58,12 @@ final class PackagePage
     {
         $page_id = (int) get_option('pothik_page_id');
         if ($page_id > 0 && is_page($page_id)) {
+            add_filter('pre_get_document_title', [self::class, 'document_title'], 20);
+            add_action('wp_head', [self::class, 'head_meta'], 1);
+            // Built with the editor blocks: the page keeps the theme's (or its own) header and footer.
+            if (self::has_blocks($page_id)) {
+                return $template;
+            }
             $view = self::resolve('');
             self::enqueue(($view['type'] ?? '') === 'catalog');
             self::strip_foreign_assets();
@@ -64,13 +73,78 @@ final class PackagePage
             remove_action('wp_head', 'print_emoji_detection_script', 7);
             remove_action('wp_print_styles', 'print_emoji_styles');
             remove_action('wp_head', 'wp_resource_hints', 2);
-            add_filter('pre_get_document_title', [self::class, 'document_title'], 20);
-            add_action('wp_head', [self::class, 'head_meta'], 1);
 
             return POTHIK_DIR . 'templates/front.php';
         }
 
         return $template;
+    }
+
+    private static function has_blocks(int $page_id): bool
+    {
+        $post = get_post($page_id);
+
+        return $post instanceof \WP_Post && str_contains($post->post_content, '<!-- wp:hejazer-kafela/');
+    }
+
+    /**
+     * The package for a block: no top bar of its own, because the page around it has one.
+     * Without an id it follows the package link (?package=...) and falls back to the package cards.
+     * The heading stands over the package cards; without one, the catalog's own heading is used.
+     */
+    public static function embed(string $id, string $heading = ''): string
+    {
+        $view = self::resolve($id);
+        if ($view['type'] === 'catalog') {
+            return '<h1 class="hk-packages-title">' . esc_html($heading !== '' ? $heading : Catalog::heading_plain()) . '</h1>' . self::catalog_shortcode([]);
+        }
+        self::enqueue();
+        self::$embedded = true;
+        ob_start();
+        self::render($id);
+        self::$embedded = false;
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * The package a block shows: its own id, else the one in the link. In the editor, where there is no link,
+     * the first published package stands in as an example.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function shown(string $id, bool $example): ?array
+    {
+        $package = self::resolve($id)['package'];
+        if ($package === null && $example) {
+            foreach (PackageStore::all() as $row) {
+                if (($row['status'] ?? 'draft') === 'published') {
+                    return $row;
+                }
+            }
+        }
+
+        return $package;
+    }
+
+    /**
+     * One part of the package page on its own.
+     *
+     * @param array<string, mixed> $package
+     */
+    public static function part(string $part, array $package): string
+    {
+        if (!in_array($part, ['title', 'hotels', 'prices', 'days', 'included', 'inquiry', 'terms', 'schema'], true)) {
+            return '';
+        }
+        self::enqueue();
+        $result = InquiryStore::result();
+        ob_start();
+        include POTHIK_DIR . 'templates/package/data.php';
+        include POTHIK_DIR . 'templates/package/' . $part . '.php';
+        $html = trim((string) ob_get_clean());
+
+        return $part === 'schema' || $html === '' ? $html : '<div class="pk is-embed">' . $html . '</div>';
     }
 
     /**
@@ -146,36 +220,31 @@ final class PackagePage
         return (string) ob_get_clean();
     }
 
+    /**
+     * Known by handle from init on, so blocks can name them. Registering twice does nothing.
+     */
+    public static function register_assets(): void
+    {
+        $version = static function (string $file): string {
+            return is_readable(POTHIK_DIR . $file) ? (string) filemtime(POTHIK_DIR . $file) : POTHIK_VERSION;
+        };
+        wp_register_style('pothik-public', POTHIK_URL . 'assets/css/public.css', [], $version('assets/css/public.css'));
+        wp_register_style('pothik-catalog', POTHIK_URL . 'assets/css/catalog.css', ['pothik-public'], $version('assets/css/catalog.css'));
+        wp_register_script('pothik-public', POTHIK_URL . 'assets/js/public.js', [], $version('assets/js/public.js'), [
+            'in_footer' => true,
+            'strategy' => 'defer',
+        ]);
+    }
+
     public static function enqueue(bool $catalog = false): void
     {
-        $css = POTHIK_DIR . 'assets/css/public.css';
-        $js = POTHIK_DIR . 'assets/js/public.js';
-        wp_enqueue_style(
-            'pothik-public',
-            POTHIK_URL . 'assets/css/public.css',
-            [],
-            is_readable($css) ? (string) filemtime($css) : POTHIK_VERSION
-        );
+        self::register_assets();
+        wp_enqueue_style('pothik-public');
         if ($catalog || self::$catalog_css) {
-            $sheet = POTHIK_DIR . 'assets/css/catalog.css';
-            wp_enqueue_style(
-                'pothik-catalog',
-                POTHIK_URL . 'assets/css/catalog.css',
-                ['pothik-public'],
-                is_readable($sheet) ? (string) filemtime($sheet) : POTHIK_VERSION
-            );
+            wp_enqueue_style('pothik-catalog');
             self::$catalog_css = true;
         }
-        wp_enqueue_script(
-            'pothik-public',
-            POTHIK_URL . 'assets/js/public.js',
-            [],
-            is_readable($js) ? (string) filemtime($js) : POTHIK_VERSION,
-            [
-                'in_footer' => true,
-                'strategy' => 'defer',
-            ]
-        );
+        wp_enqueue_script('pothik-public');
         if (self::$script_ready) {
             return;
         }
@@ -358,6 +427,8 @@ final class PackagePage
         $result = InquiryStore::result();
         $line = apply_filters('pothik_seat_line', '', $package);
         $seat_line = is_string($line) ? $line : '';
+
+        $embedded = self::$embedded;
 
         include POTHIK_DIR . 'templates/package.php';
     }

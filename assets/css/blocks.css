@@ -1,0 +1,38 @@
+/* Office contact block, and the page without a theme around it. */
+.hk-office { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.hk-office.is-at-center { justify-content: center; text-align: center; }
+.hk-office.is-at-right { justify-content: flex-end; }
+.hk-office.is-details { flex-direction: column; align-items: flex-start; gap: 8px; }
+.hk-office.is-details.is-at-center { align-items: center; }
+.hk-office.is-details.is-at-right { align-items: flex-end; }
+.hk-office a { color: inherit; text-decoration: none; }
+.hk-office a:hover { text-decoration: underline; }
+.hk-office a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.hk-office .hk-office-btn { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 10px 22px; border-radius: 12px; font-weight: 700; line-height: 1.2; border: 1px solid currentColor; }
+.hk-office .hk-office-btn.is-wa { background: #0b7a43; border-color: #0b7a43; color: #fff; }
+.hk-office .hk-office-brand strong { font-size: 1.25em; line-height: 1.2; }
+.hk-office .hk-office-brand img { display: block; max-height: 48px; width: auto; }
+.wp-block-hejazer-kafela-package .pk.is-embed { background: transparent; }
+.wp-block-hejazer-kafela-package .pk.is-embed .pk-wrap { width: 100%; padding: 0; }
+body.hk-canvas { margin: 0; }
+.hk-canvas-main { display: flex; flex-direction: column; min-height: 100vh; padding: 0; margin: 0; }
+.hk-canvas-main > * { width: 100%; box-sizing: border-box; }
+/* The last section grows on a short page, so the footer sits at the bottom. */
+.hk-canvas-main > :nth-last-child(2) { flex-grow: 1; }
+.hk-canvas-main > * { margin-block: 0; }
+.hk-canvas-main > .alignfull { margin-inline: 0; max-width: none; box-sizing: border-box; }
+.wp-block-hejazer-kafela-package .hk-packages-title { margin: 0 0 24px; font-size: clamp(30px, 4vw, 50px); line-height: 1.15; }
+.hk-clip { overflow: hidden; }
+.wp-block-hejazer-kafela-package-part .pk.is-embed { background: transparent; }
+.wp-block-hejazer-kafela-package-part .pk-hotels { margin-top: 0; }
+.wp-block-hejazer-kafela-catalog .pk-all.is-embed .finder,
+.wp-block-hejazer-kafela-package .pk-all.is-embed .finder { margin-top: 0; }
+/* The skyline under a banner stays readable on a phone: it is cropped at the sides, not shrunk. */
+.hk-scene > .wp-block-image:last-child img { display: block; width: 100%; min-height: 130px; object-fit: cover; object-position: 50% 100%; }
+/* Classic themes style these for their own page; on the page without a theme the design decides. */
+.hk-canvas-main .alignfull { width: auto; max-width: none; margin-inline: 0; }
+.hk-canvas-main > .alignfull { width: 100%; }
+.hk-canvas-main .wp-block-navigation:not(.has-background) .wp-block-navigation__container { background: transparent; }
+.hk-canvas-main .wp-block-navigation:not(.has-text-color) .wp-block-navigation-item .wp-block-navigation-item__content { color: inherit; }
+/* The page around the block has its own background, so the jump links carry none and do not stick over the text. */
+.wp-block-hejazer-kafela-package .pk.is-embed .pk-page-nav { position: static; background: transparent; }

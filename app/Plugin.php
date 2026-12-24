@@ -66,6 +66,7 @@ final class Plugin
 
         add_action('init', [PackagePage::class, 'register_shortcodes']);
         add_action('wp', [PackagePage::class, 'maybe_enqueue']);
+        Blocks\Blocks::register();
         Referral::register();
         add_filter('template_include', [PackagePage::class, 'template'], 1000);
     }
