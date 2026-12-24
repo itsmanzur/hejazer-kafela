@@ -36,3 +36,35 @@ body.hk-canvas { margin: 0; }
 .hk-canvas-main .wp-block-navigation:not(.has-text-color) .wp-block-navigation-item .wp-block-navigation-item__content { color: inherit; }
 /* The page around the block has its own background, so the jump links carry none and do not stick over the text. */
 .wp-block-hejazer-kafela-package .pk.is-embed .pk-page-nav { position: static; background: transparent; }
+/* Fields in the inquiry form and the package filters: one height, an edge that is easy to see, and the same arrow in every browser. */
+.pk.is-embed .pk-inquiry label input,
+.pk.is-embed .pk-inquiry label select,
+.pk.is-embed .pk-inquiry label textarea,
+.pk.is-embed .f-field input[type="search"],
+.pk.is-embed .f-field select { box-sizing: border-box; width: 100%; height: 48px; margin: 0; padding: 0 14px; border: 1px solid #978e7f; border-radius: 10px; background-color: #fff; color: #1c1916; font-size: 16px; font-weight: 400; line-height: 1.4; box-shadow: none; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.pk.is-embed .pk-inquiry label textarea { height: auto; min-height: 104px; padding: 12px 14px; resize: vertical; }
+.pk.is-embed .pk-inquiry label select,
+.pk.is-embed .f-field select { appearance: none; -webkit-appearance: none; padding-right: 42px; text-overflow: ellipsis; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231b4336' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 18px 18px; }
+.pk.is-embed .pk-inquiry label input:hover,
+.pk.is-embed .pk-inquiry label select:hover,
+.pk.is-embed .pk-inquiry label textarea:hover,
+.pk.is-embed .f-field input[type="search"]:hover,
+.pk.is-embed .f-field select:hover { border-color: #5e584e; }
+/* The outline is invisible here and shows in high contrast mode, where shadows are dropped. */
+.pk.is-embed .pk-inquiry label input:focus,
+.pk.is-embed .pk-inquiry label select:focus,
+.pk.is-embed .pk-inquiry label textarea:focus,
+.pk.is-embed .f-field input[type="search"]:focus,
+.pk.is-embed .f-field select:focus { border-color: #1b4336; box-shadow: 0 0 0 3px rgba(27, 67, 54, 0.22); outline: 2px solid transparent; }
+.pk.is-embed .pk-inquiry label input::placeholder,
+.pk.is-embed .f-field input[type="search"]::placeholder { color: #6b645a; opacity: 1; }
+.pk.is-embed .f-field > span { align-items: center; min-height: 20px; line-height: 20px; }
+.pk.is-embed .f-field { margin: 0; }
+.pk.is-embed .f-field input[type="range"] { appearance: auto; -webkit-appearance: auto; height: 48px; margin: 0; padding: 0; border: 0; background: transparent; }
+.pk.is-embed .f-field input[type="range"]::-webkit-slider-thumb { appearance: auto; -webkit-appearance: auto; }
+.pk.is-embed .segs { height: 48px; border-color: #978e7f; border-radius: 10px; }
+.pk.is-embed .finder .go { height: 48px; }
+.pk.is-embed .segs button { padding: 0 10px; white-space: nowrap; }
+@media (min-width: 1101px) {
+    .pk.is-embed.is-js .finder { grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.1fr) minmax(0, 1fr) auto; }
+}
