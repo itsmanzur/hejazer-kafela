@@ -11,3 +11,6 @@ scratch/
 Thumbs.db
 .idea/
 .vscode/
+
+# Per-PC agent settings
+.claude/settings.local.json

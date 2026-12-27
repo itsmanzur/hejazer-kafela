@@ -1,0 +1,37 @@
+# Handoff (free plugin)
+
+Updated: 27 December 2026. Working branch: `hk-gutenbarg` (spelled this way), code up to 25f489e. Not merged to `main`, not released. Later commits are handoff notes.
+
+## Done on this branch
+
+- Blocks: package catalog, a package, its separate parts (hotels, prices, days, included, inquiry form, terms) and the office contact. Code: `app/Blocks/`, `assets/js/blocks.js`, `templates/package/`.
+- Design library in the editor ("Hejazer designs" button) with 18 designs in `patterns/`. Add-ons add more through `pothik_register_designs`.
+- "Hejazer Kafela: blank page" page template (`templates/canvas.php`).
+- Clearer fields and dropdowns in blocks and templates (`assets/css/blocks.css`). Shortcode pages keep their look.
+- Tested on WordPress 7.2, 6.5 and a classic theme. Plugin Check was clean apart from development files that do not ship.
+
+Older features are in readme.txt.
+
+## Next
+
+1. Manzur finishes testing the blocks and designs on a local site.
+2. Fix what comes up.
+3. Release only when Manzur says all work is finished:
+   - Version 1.2.0 is already on WordPress.org (18 December 2026) without the blocks, and this code still says 1.2.0. It needs a higher number (1.3.0 is suggested) in the plugin header, `POTHIK_VERSION` and Stable tag.
+   - Move the block and design library lines in readme.txt from the 1.2.0 changelog to the new version.
+   - Run Plugin Check and phpcs, test an update from 1.2.0, then merge to `main`.
+
+## Later
+
+Ideas in docs/FREE-RELEASE-PLAN.md: gettext translation, right-to-left languages, next departure date and seats left, inquiry status. Its order is a guide; its dates no longer apply.
+
+## Setup on a new PC
+
+In `wp-content/plugins` of a local WordPress site (6.5 or newer, PHP 8.1 or newer):
+`git clone -b hk-gutenbarg https://github.com/itsmanzur/hejazer-kafela.git`
+Already cloned: `git fetch origin`, `git switch hk-gutenbarg`, `git pull --ff-only`. No build step is needed.
+
+## Log
+
+- 27 Dec 2026: added these notes and the `finish-work` skill. No plugin code changed.
+- 24 Dec 2026: blocks, design library, field polish.
