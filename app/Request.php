@@ -61,10 +61,35 @@ final class Request
     }
 
     /**
-     * Check if an IPv4 address belongs to Cloudflare IP ranges.
+     * What one visitor counts as: the address, or for IPv6 its /64 network, because one IPv6 connection has
+     * a whole /64 of addresses to send from.
+     */
+    public static function network(string $ip): string
+    {
+        $packed = str_contains($ip, ':') ? inet_pton($ip) : false;
+        if ($packed === false || strlen($packed) !== 16) {
+            return $ip;
+        }
+
+        return (string) inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8));
+    }
+
+    /**
+     * Check if an address belongs to Cloudflare IP ranges.
      */
     private static function is_cloudflare_ip(string $ip): bool
     {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $packed = (string) inet_pton($ip);
+            foreach (['2400:cb00::', '2606:4700::', '2803:f800::', '2405:b500::', '2405:8100::', '2c0f:f248::'] as $range) {
+                if (strncmp($packed, (string) inet_pton($range), 4) === 0) {
+                    return true;
+                }
+            }
+
+            // 2a06:98c0::/29
+            return strncmp($packed, "\x2a\x06\x98", 3) === 0 && (ord($packed[3]) & 0xF8) === 0xC0;
+        }
         if ($ip === '' || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
             return false;
         }
