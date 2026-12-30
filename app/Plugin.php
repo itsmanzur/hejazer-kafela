@@ -67,6 +67,8 @@ final class Plugin
 
         add_action('init', [PackagePage::class, 'register_shortcodes']);
         add_action('wp', [PackagePage::class, 'maybe_enqueue']);
+        add_action('update_option_pothik_page_id', [PackagePage::class, 'remember'], 10, 2);
+        add_action('template_redirect', [PackagePage::class, 'forward'], 9);
         add_action('rest_after_insert_page', [PackagePage::class, 'adopt']);
         Blocks\Blocks::register();
         Referral::register();

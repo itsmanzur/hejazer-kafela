@@ -118,6 +118,31 @@ final class PackagePage
     }
 
     /**
+     * Remember pages that package links went to before. Buttons in a design keep the address they were inserted with.
+     */
+    public static function remember(mixed $old, mixed $new): void
+    {
+        $ids = array_diff(array_map('intval', (array) get_option('pothik_old_page_ids', [])), [(int) $new]);
+        if ((int) $old > 0 && (int) $old !== (int) $new) {
+            $ids[] = (int) $old;
+        }
+        update_option('pothik_old_page_ids', array_slice(array_values(array_unique($ids)), -10), false);
+    }
+
+    /**
+     * An old package page that visitors cannot open sends them to the current one.
+     */
+    public static function forward(): void
+    {
+        $page_id = is_404() ? (int) get_query_var('page_id') : 0;
+        if ($page_id < 1 || !self::is_open() || !in_array($page_id, array_map('intval', (array) get_option('pothik_old_page_ids', [])), true)) {
+            return;
+        }
+        wp_safe_redirect(self::url(self::requested_id()));
+        exit;
+    }
+
+    /**
      * @param string $template
      */
     public static function template(string $template): string
