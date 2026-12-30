@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Pothik;
 
 use Pothik\Admin\Menu;
+use Pothik\Admin\Screens;
 use Pothik\Admin\Settings;
 use Pothik\Front\PackagePage;
 
