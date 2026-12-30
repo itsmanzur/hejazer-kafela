@@ -42,6 +42,7 @@ final class Plugin
         add_action('admin_post_pothik_remove_demo', [self::class, 'handle_remove_demo']);
         add_action('admin_post_pothik_publish_page', [self::class, 'handle_publish_page']);
         add_action('admin_post_pothik_recreate_page', [self::class, 'handle_recreate_page']);
+        add_action('admin_post_pothik_choose_page', [self::class, 'handle_choose_page']);
         add_action('admin_post_pothik_save_settings', [Settings::class, 'handle_save']);
         add_action('admin_init', [Settings::class, 'register_settings']);
         add_action('wp_ajax_pothik_search_inquiries', [InquiryRepository::class, 'ajax_search']);
@@ -66,6 +67,7 @@ final class Plugin
 
         add_action('init', [PackagePage::class, 'register_shortcodes']);
         add_action('wp', [PackagePage::class, 'maybe_enqueue']);
+        add_action('rest_after_insert_page', [PackagePage::class, 'adopt']);
         Blocks\Blocks::register();
         Referral::register();
         add_filter('template_include', [PackagePage::class, 'template'], 1000);
@@ -185,6 +187,25 @@ final class Plugin
         self::create_page('publish');
 
         wp_safe_redirect(Admin\View::url('pothik-settings', ['recreated' => 1]));
+        exit;
+    }
+
+    /**
+     * The page that package links open, picked in Settings.
+     */
+    public static function handle_choose_page(): void
+    {
+        if (!Access::can('settings', 'edit')) {
+            wp_die(esc_html(I18n::t('You do not have permission to view this screen.')));
+        }
+        check_admin_referer('pothik_choose_page');
+
+        $page_id = isset($_POST['page_id']) ? absint(wp_unslash($_POST['page_id'])) : 0;
+        if (isset(PackagePage::choices()[$page_id])) {
+            update_option('pothik_page_id', $page_id, false);
+        }
+
+        wp_safe_redirect(Admin\View::url('pothik-settings', ['updated' => 1]));
         exit;
     }
 
