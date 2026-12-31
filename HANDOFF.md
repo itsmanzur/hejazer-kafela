@@ -8,6 +8,7 @@ Updated: 27 December 2026. Working branch: `hk-gutenbarg` (spelled this way), co
 - Design library in the editor ("Hejazer designs" button) with 18 designs in `patterns/`. Add-ons add more through `pothik_register_designs`.
 - "Hejazer Kafela: blank page" page template (`templates/canvas.php`).
 - Clearer fields and dropdowns in blocks and templates (`assets/css/blocks.css`). Shortcode pages keep their look.
+- Package links: Settings > Public page has "Package links open on", to send them to the user's own page with the Package details block. If the plugin's page is still a draft, publishing such a page in the block editor picks it by itself.
 - Tested on WordPress 7.2, 6.5 and a classic theme. Plugin Check was clean apart from development files that do not ship.
 
 Older features are in readme.txt.
@@ -33,5 +34,6 @@ Already cloned: `git fetch origin`, `git switch hk-gutenbarg`, `git pull --ff-on
 
 ## Log
 
+- 30 Dec 2026: tested the blocks, designs, full page template and fields; fixed dead package links and the 404 after an inquiry when the package page is a draft, referral codes on block pages, and phone layout of the header, Compare box and price box.
 - 27 Dec 2026: added these notes and the `finish-work` skill. No plugin code changed.
 - 24 Dec 2026: blocks, design library, field polish.

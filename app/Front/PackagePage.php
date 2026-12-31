@@ -52,6 +52,97 @@ final class PackagePage
     }
 
     /**
+     * Whether visitors can open the page that package links go to.
+     */
+    public static function is_open(): bool
+    {
+        $page_id = (int) get_option('pothik_page_id');
+
+        return $page_id > 0 && get_post_status($page_id) === 'publish';
+    }
+
+    /**
+     * Whether a page shows the package named in the link (?package=...), so package links can go to it.
+     * A block or shortcode with a package of its own always shows that one, so it does not count.
+     */
+    public static function follows_link(string $content): bool
+    {
+        if (preg_match_all('/<!-- wp:hejazer-kafela\/package (\{.*?\} )?\/?-->/s', $content, $blocks) > 0) {
+            foreach ($blocks[1] as $attrs) {
+                if (!str_contains($attrs, '"packageId":"') || str_contains($attrs, '"packageId":""')) {
+                    return true;
+                }
+            }
+        }
+
+        if (preg_match_all('/' . get_shortcode_regex(['hejazer_kafela_package', 'pothik_package', 'hejazer_kafela', 'pothik']) . '/', $content, $codes, PREG_SET_ORDER) > 0) {
+            foreach ($codes as $code) {
+                $atts = shortcode_parse_atts($code[3]);
+                if (!is_array($atts) || ($atts['id'] ?? '') === '') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Published pages that package links can go to.
+     *
+     * @return array<int, string> page id => title
+     */
+    public static function choices(): array
+    {
+        $choices = [];
+        foreach (get_posts(['post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 200, 'orderby' => 'title', 'order' => 'ASC']) as $page) {
+            if (self::follows_link($page->post_content)) {
+                $choices[$page->ID] = $page->post_title !== '' ? $page->post_title : '#' . $page->ID;
+            }
+        }
+
+        return $choices;
+    }
+
+    /**
+     * A page with the package block goes live while the plugin's own page is still a draft:
+     * package links go to it, since visitors cannot open the draft. Runs for saves in the block editor only,
+     * so an add-on that publishes pages itself keeps its own choice.
+     */
+    public static function adopt(\WP_Post $post): void
+    {
+        if ($post->post_status !== 'publish' || self::is_open() || !self::follows_link($post->post_content)) {
+            return;
+        }
+        update_option('pothik_page_id', $post->ID, false);
+    }
+
+    /**
+     * Remember pages that package links went to before. Buttons in a design keep the address they were inserted with.
+     */
+    public static function remember(mixed $old, mixed $new): void
+    {
+        $ids = array_diff(array_map('intval', (array) get_option('pothik_old_page_ids', [])), [(int) $new]);
+        if ((int) $old > 0 && (int) $old !== (int) $new) {
+            $ids[] = (int) $old;
+        }
+        update_option('pothik_old_page_ids', array_slice(array_values(array_unique($ids)), -10), false);
+    }
+
+    /**
+     * An old package page that visitors cannot open sends them to the current one.
+     */
+    public static function forward(): void
+    {
+        $page_id = is_404() ? (int) get_query_var('page_id') : 0;
+        if ($page_id < 1 || !self::is_open() || !in_array($page_id, array_map('intval', (array) get_option('pothik_old_page_ids', [])), true)) {
+            return;
+        }
+        wp_safe_redirect(self::url(self::requested_id()));
+        exit;
+    }
+
+    /**
      * @param string $template
      */
     public static function template(string $template): string

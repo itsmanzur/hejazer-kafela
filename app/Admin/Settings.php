@@ -303,6 +303,27 @@ final class Settings
         echo '<span class="status-dot pk-pill ' . ($page_status === 'publish' ? 'live' : 'draft') . '">' . esc_html(strtoupper($page_status)) . '</span>';
         echo '</div>';
 
+        // Row 1b: another page of the site can take the package links.
+        $choices = PackagePage::choices();
+        if (array_diff_key($choices, [$page_id => true]) !== []) {
+            echo '<div class="set-row pk-set-row">';
+            echo '<div><b>' . esc_html(I18n::t('Package links open on')) . '</b><span class="sub">' . esc_html(I18n::t('Any published page with the "Package details" block or the package shortcode')) . '</span></div>';
+            echo '<form class="pkg-code-wrap" method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+            wp_nonce_field('pothik_choose_page');
+            echo '<input type="hidden" name="action" value="pothik_choose_page">';
+            echo '<select name="page_id" class="pk-pkg-select" aria-label="' . esc_attr(I18n::t('Package links open on')) . '">';
+            if (!isset($choices[$page_id])) {
+                echo '<option value="">' . esc_html(I18n::t('Choose a page')) . '</option>';
+            }
+            foreach ($choices as $choice_id => $choice_title) {
+                echo '<option value="' . esc_attr((string) $choice_id) . '" ' . selected($choice_id, $page_id, false) . '>' . esc_html($choice_title) . '</option>';
+            }
+            echo '</select> ';
+            echo '<button type="submit" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm">' . esc_html(I18n::t('Save')) . '</button>';
+            echo '</form>';
+            echo '</div>';
+        }
+
         // Row 2: All packages shortcode
         echo '<div class="set-row pk-set-row">';
         echo '<div><b>' . esc_html(I18n::t('Show every package')) . '</b><span class="sub">' . esc_html(I18n::t('Paste on any page or block')) . '</span></div>';

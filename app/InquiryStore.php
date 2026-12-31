@@ -421,10 +421,12 @@ final class InquiryStore
      */
     private static function redirect(string $result, array $extra_args = [], string $package_id = ''): void
     {
-        $url = PackagePage::url($package_id);
+        // Without a published package page, the visitor goes back to the page the form was on.
+        $url = PackagePage::is_open() ? PackagePage::url($package_id) : (string) wp_get_referer();
         if ($url === '') {
             $url = home_url('/');
         }
+        $url = remove_query_arg(['pothik', 'ptk', 'ptn'], $url);
         $args = array_merge(['pothik' => $result, 'ptn' => wp_create_nonce('pothik_state')], $extra_args);
         wp_safe_redirect(add_query_arg($args, $url) . '#inquiry');
         exit;

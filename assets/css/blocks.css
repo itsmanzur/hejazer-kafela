@@ -68,3 +68,13 @@ body.hk-canvas { margin: 0; }
 @media (min-width: 1101px) {
     .pk.is-embed.is-js .finder { grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1.1fr) minmax(0, 1fr) auto; }
 }
+/* On a phone the Compare box is always on screen, so it sits beside the departure month and not on the hotel nights. */
+@media (max-width: 700px) {
+    .wp-block-hejazer-kafela-catalog .pk-all.is-embed .cmp,
+    .wp-block-hejazer-kafela-package .pk-all.is-embed .cmp { top: 78px; }
+    .hk-office.is-buttons { gap: 8px; }
+    .hk-office .hk-office-btn { min-height: 44px; padding: 10px 14px; font-size: 15px; }
+}
+@media (max-width: 860px) {
+    .pk.is-embed .pk-price { width: 100%; box-sizing: border-box; }
+}
