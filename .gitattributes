@@ -19,6 +19,8 @@ scratch/ export-ignore
 *.zip export-ignore
 .wordpress-org export-ignore
 .claude export-ignore
+.github export-ignore
+tests/ export-ignore
 CLAUDE.md export-ignore
 AGENTS.md export-ignore
 HANDOFF.md export-ignore
