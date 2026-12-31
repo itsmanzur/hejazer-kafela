@@ -2509,7 +2509,7 @@
                     ['Received', time]
                 ];
                 drFacts.innerHTML = factsList.map(function (f) {
-                    return '<div class="fact pk-fact"><small>' + f[0] + '</small><b>' + (f[1] || '—') + '</b></div>';
+                    return '<div class="fact pk-fact"><small>' + escapeHtml(f[0]) + '</small><b>' + escapeHtml(f[1] || '—') + '</b></div>';
                 }).join('');
             }
 
