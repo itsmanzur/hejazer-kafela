@@ -41,6 +41,7 @@ spl_autoload_register(static function (string $class): void {
 });
 
 register_activation_hook(POTHIK_FILE, ['Pothik\\Plugin', 'activate']);
+register_deactivation_hook(POTHIK_FILE, ['Pothik\\Plugin', 'deactivate']);
 
 add_action('plugins_loaded', static function (): void {
     Pothik\Plugin::boot();

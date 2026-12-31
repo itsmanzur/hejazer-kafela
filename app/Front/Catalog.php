@@ -43,11 +43,23 @@ final class Catalog
         if (is_int($value) || (is_string($value) && is_numeric($value))) {
             return max(0, min(5, (int) $value));
         }
-        if (is_string($value) && preg_match('/(\d)/', $value, $match) === 1) {
+        if (is_string($value) && preg_match('/(\d)/', Format::digits($value), $match) === 1) {
             return max(0, min(5, (int) $match[1]));
         }
 
         return 0;
+    }
+
+    /**
+     * Star rating of a package hotel. Packages first saved in Bangla kept it only with the Bangla text.
+     *
+     * @param array<string, mixed> $package
+     */
+    public static function hotel_stars(array $package, string $key): int
+    {
+        $stars = self::stars($package[$key] ?? 0);
+
+        return $stars > 0 ? $stars : self::stars($package['bn'][$key] ?? 0);
     }
 
     public static function walk(int $meters): string

@@ -435,16 +435,21 @@ final class Screens
         if (!Access::can('packages', 'view')) {
             Access::deny();
         }
+        if (TrashScreen::wanted()) {
+            TrashScreen::render('package');
+            return;
+        }
         $id = sanitize_key(View::arg('package'));
         if ($id !== '') {
             $package = PackageStore::find($id);
+            $unsaved = $package !== null && View::arg('conflict') !== '' ? PackageStore::unsaved($id) : null;
             if ($package === null) {
                 Chrome::open('Packages', 'Each package keeps its own days, hotels and prices.');
                 echo '<p class="pk-empty">' . esc_html(I18n::t('Package not found.')) . '</p>';
                 Chrome::close();
                 return;
             }
-            self::package_form($package);
+            self::package_form($unsaved ?? $package, $unsaved !== null);
             return;
         }
 
@@ -486,6 +491,7 @@ final class Screens
         echo '<button class="chip pk-chip" type="button" data-f="draft">' . esc_html(I18n::t('Draft')) . ' <b>' . esc_html($draft_count) . '</b></button>';
         echo '</div>';
         echo '<span class="spacer"></span>';
+        echo wp_kses(TrashScreen::link('package'), UI::allowed_html());
         echo '</div>'; // .toolbar
 
         // Grid
@@ -552,8 +558,8 @@ final class Screens
         $mh = I18n::field($package, 'makkah_hotel') ?: I18n::t('Makkah hotel');
         $dh = I18n::field($package, 'madinah_hotel') ?: I18n::t('Madinah hotel');
 
-        $ms = max(0, min(5, (int) ($package['makkah_stars'] ?? 4)));
-        $ds = max(0, min(5, (int) ($package['madinah_stars'] ?? 4)));
+        $ms = Catalog::hotel_stars($package, 'makkah_stars');
+        $ds = Catalog::hotel_stars($package, 'madinah_stars');
         $m_stars_str = str_repeat('★', $ms) . str_repeat('☆', 5 - $ms);
         $d_stars_str = str_repeat('★', $ds) . str_repeat('☆', 5 - $ds);
 
@@ -674,7 +680,7 @@ final class Screens
     /**
      * @param array<string, mixed> $package
      */
-    private static function package_form(array $package): void
+    private static function package_form(array $package, bool $conflict = false): void
     {
         $id = (string) ($package['id'] ?? '');
         $is_bn = I18n::is_bn();
@@ -723,12 +729,12 @@ final class Screens
 
         $mh = $text_val('makkah_hotel');
         $m_sim = $text_val('makkah_similar');
-        $ms = max(1, min(5, (int) ($package['makkah_stars'] ?? 4)));
+        $ms = Catalog::hotel_stars($package, 'makkah_stars');
         $mm = (int) ($package['makkah_meters'] ?? 150);
 
         $dh = $text_val('madinah_hotel');
         $d_sim = $text_val('madinah_similar');
-        $ds = max(1, min(5, (int) ($package['madinah_stars'] ?? 4)));
+        $ds = Catalog::hotel_stars($package, 'madinah_stars');
         $dm = (int) ($package['madinah_meters'] ?? 100);
 
         $pq = (int) ($prices['quad'] ?? 0);
@@ -759,6 +765,11 @@ final class Screens
         Chrome::saved();
 
         echo '<section class="screen" data-screen="editor">';
+        if ($conflict) {
+            echo '<div class="notice notice-warning inline pk-conflict"><p><b>' . esc_html(I18n::t('Your changes are not saved yet.')) . '</b> ';
+            echo esc_html(I18n::t('Someone saved this package while you were editing it. The form shows what you typed. Press Save to replace their version with yours.')) . ' ';
+            echo '<a href="' . esc_url(View::url('pothik-package', ['package' => $id])) . '">' . esc_html(I18n::t('Open the saved version')) . '</a></p></div>';
+        }
 
         // 1. Page head
         echo '<div class="page-head pk-page-head mb-18">';
@@ -794,6 +805,7 @@ final class Screens
         echo '<form id="edForm" class="pk-form pk-package-form" method="post" action="' . esc_url(admin_url('admin-post.php')) . '" data-pk-dirty>';
         echo '<input type="hidden" name="action" value="pothik_save_package">';
         echo '<input type="hidden" name="package_id" value="' . esc_attr($id) . '">';
+        echo '<input type="hidden" name="rev" value="' . esc_attr((string) ($package['rev'] ?? 0)) . '">';
         echo '<input type="hidden" name="status" id="statusInput" value="' . esc_attr($current_status) . '">';
         wp_nonce_field('pothik_save_package');
 
@@ -873,7 +885,7 @@ final class Screens
         echo '<h2><span class="num">4</span>' . esc_html(I18n::t('Journey & terms')) . '</h2><p class="sub pk-sub">' . esc_html(I18n::t('Type and press Enter to add. Drag to reorder.')) . '</p>';
         echo '<div class="field pk-field"><span>✓ ' . esc_html(I18n::t('Included')) . '</span><div class="tags pk-tags" data-tags="inc"><input placeholder="' . esc_attr(I18n::t('e.g. Return air ticket')) . '"></div><textarea name="inclusions" id="incArea" hidden>' . esc_textarea($inclusions_str) . '</textarea></div>';
         echo '<div class="field pk-field mt-14"><span>✕ ' . esc_html(I18n::t('Not included')) . '</span><div class="tags ex pk-tags" data-tags="exc"><input placeholder="' . esc_attr(I18n::t('e.g. Personal shopping')) . '"></div><textarea name="exclusions" id="excArea" hidden>' . esc_textarea($exclusions_str) . '</textarea></div>';
-        echo '<div class="field pk-field mt-18"><span>' . esc_html(I18n::t('Day by day')) . '</span><ol class="timeline pk-timeline" id="tl"></ol><button type="button" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm mt-8" id="addDay"><svg class="i sm"><use href="#i-plus"/></svg>' . esc_html(I18n::t('Add day')) . '</button><textarea name="itinerary" id="itinArea" hidden>' . esc_textarea($itinerary_str) . '</textarea></div>';
+        echo '<div class="field pk-field mt-18"><span>' . esc_html(I18n::t('Day by day')) . '</span><ol class="timeline pk-timeline" id="tl"></ol><button type="button" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm mt-8" id="addDay"><svg class="i sm"><use href="#i-plus"/></svg>' . esc_html(I18n::t('Add day')) . '</button><textarea name="itinerary" id="itinArea" data-ph="' . esc_attr($lines_ph('itinerary')) . '" hidden>' . esc_textarea($itinerary_str) . '</textarea></div>';
         echo '<div class="fgrid pk-fgrid mt-14">';
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Documents')) . '</span><input name="docs" value="' . esc_attr($docs) . '" placeholder="' . esc_attr($text_ph('docs')) . '"></label>';
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Cancellation')) . '</span><input name="cancel" value="' . esc_attr($cancel) . '" placeholder="' . esc_attr($text_ph('cancel')) . '"></label>';
@@ -933,6 +945,10 @@ final class Screens
         if (!Access::can('inquiries', 'view')) {
             Access::deny();
         }
+        if (TrashScreen::wanted()) {
+            TrashScreen::render('inquiry');
+            return;
+        }
         $page = max(1, absint(View::arg('paged')));
         $status = sanitize_key(View::arg('status'));
         $search = View::arg('s');
@@ -973,6 +989,7 @@ final class Screens
             echo '<option value="' . esc_attr($sh) . '"' . selected($share, $sh, false) . '>' . esc_html(I18n::choice('share', $sh)) . '</option>';
         }
         echo '</select>';
+        echo wp_kses(TrashScreen::link('inquiry'), UI::allowed_html());
         echo '</div>'; // .toolbar
 
         // Sticky Bulk Actions Bar
@@ -1033,24 +1050,18 @@ final class Screens
         echo '<div class="pager pk-pager" id="inqPager">';
         echo '<span id="inqShowing">' . sprintf(esc_html(I18n::t('Showing %d–%d of %d')), esc_html($start_item), esc_html($end_item), esc_html($total)) . '</span>';
         echo '<div class="pager-nav pk-pager-nav">';
-        if ($total_pages > 1) {
-            echo '<div class="pg pk-pg">';
-            for ($i = 1; $i <= $total_pages; $i++) {
-                $url = View::url('pothik-inquiries', ['paged' => $i, 'status' => $status, 's' => $search, 'share' => $share, 'stage' => $stage]);
-                echo '<a href="' . esc_url($url) . '" class="btn pk-btn-sm ' . ($i === $page ? 'on' : '') . '" data-p="' . esc_attr($i) . '">' . esc_html($i) . '</a>';
-            }
-            echo '</div>';
-        }
-        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="inline-form inq-export-form">';
-        wp_nonce_field('pothik_export_inquiries');
-        echo '<input type="hidden" name="action" value="pothik_export_inquiries">';
-        echo '<button type="submit" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm" id="exportCsvBtn"><svg class="i sm"><use href="#i-down"/></svg>' . esc_html(I18n::t('Export CSV')) . '</button>';
-        echo '</form>';
+        echo wp_kses(self::inquiry_pages($page, $total_pages, $status, $search, $share, $stage), UI::allowed_html());
+        // The export form stands after #bulkForm: a form inside a form would take over the bulk actions.
+        echo '<button type="submit" form="inqExportForm" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm" id="exportCsvBtn"><svg class="i sm"><use href="#i-down"/></svg>' . esc_html(I18n::t('Export CSV')) . '</button>';
         echo '</div>'; // .pager-nav
         echo '</div>'; // .pager
 
         echo '</div>'; // .card
         echo '</form>'; // #bulkForm
+        echo '<form id="inqExportForm" method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="inq-export-form" hidden>';
+        wp_nonce_field('pothik_export_inquiries');
+        echo '<input type="hidden" name="action" value="pothik_export_inquiries">';
+        echo '</form>';
 
         // Detail Drawer
         echo '<div class="drawer-bg pk-drawer-bg" id="drBg"></div>';
@@ -1088,6 +1099,18 @@ final class Screens
     }
 
     /**
+     * Visitor text without anything a browser could take for a tag, also when it was typed as HTML entities.
+     */
+    private static function plain_text(string $text): string
+    {
+        for ($i = 0; $i < 5 && ($decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')) !== $text; $i++) {
+            $text = $decoded;
+        }
+
+        return str_replace(['<', '>'], ['‹', '›'], $text);
+    }
+
+    /**
      * @param array<string, mixed> $row
      */
     public static function inquiry_row_html(array $row): string
@@ -1114,18 +1137,21 @@ final class Screens
         $tel_href = Format::phone_href($phone);
         $wa_href = Format::whatsapp_href($whatsapp, I18n::t('Office reply about your Umrah inquiry.'));
 
+        // The script reads these attributes back as text, so they must hold no markup, not even encoded markup.
         $html = '<tr class="inq-tr" data-id="' . esc_attr($id) . '"'
-            . ' data-name="' . esc_attr($name) . '"'
-            . ' data-phone="' . esc_attr($phone) . '"'
-            . ' data-wa="' . esc_attr($whatsapp) . '"'
-            . ' data-city="' . esc_attr($city) . '"'
-            . ' data-pkg="' . esc_attr($pkg_title) . '"'
+            . ' data-name="' . esc_attr(self::plain_text($name)) . '"'
+            . ' data-phone="' . esc_attr(self::plain_text($phone)) . '"'
+            . ' data-wa="' . esc_attr(self::plain_text($whatsapp)) . '"'
+            . ' data-tel="' . esc_attr($tel_href) . '"'
+            . ' data-msisdn="' . esc_attr(Format::normalize_msisdn($whatsapp)) . '"'
+            . ' data-city="' . esc_attr(self::plain_text($city)) . '"'
+            . ' data-pkg="' . esc_attr(self::plain_text($pkg_title)) . '"'
             . ' data-share="' . esc_attr($share_label) . '"'
             . ' data-adults="' . esc_attr((string) $adults) . '"'
             . ' data-children="' . esc_attr((string) $children) . '"'
             . ' data-infants="' . esc_attr((string) $infants) . '"'
             . ' data-trip="' . esc_attr(I18n::choice('trip', $trip)) . '"'
-            . ' data-note="' . esc_attr($note) . '"'
+            . ' data-note="' . esc_attr(self::plain_text($note)) . '"'
             . ' data-time="' . esc_attr($time_diff) . '"'
             . ' data-replied="' . ($replied ? '1' : '0') . '"'
             . ' data-ref="' . esc_attr((string) ($row['ref'] ?? '')) . '"'
@@ -1236,6 +1262,28 @@ final class Screens
         return $html;
     }
 
+    /**
+     * Page links of the inquiry list: the first, the last and those around the current one.
+     */
+    private static function inquiry_pages(int $page, int $pages, string $status, string $search, string $share, string $stage): string
+    {
+        $html = '<div class="pg pk-pg" id="inqPages">';
+        $last = 0;
+        for ($i = 1; $pages > 1 && $i <= $pages; $i++) {
+            if ($i !== 1 && $i !== $pages && abs($i - $page) > 3) {
+                continue;
+            }
+            if ($last > 0 && $i > $last + 1) {
+                $html .= '<span>…</span>';
+            }
+            $last = $i;
+            $url = View::url('pothik-inquiries', ['paged' => $i, 'status' => $status, 's' => $search, 'share' => $share, 'stage' => $stage]);
+            $html .= '<a href="' . esc_url($url) . '" class="btn pk-btn-sm ' . ($i === $page ? 'on' : '') . '" data-p="' . esc_attr((string) $i) . '">' . esc_html((string) $i) . '</a>';
+        }
+
+        return $html . '</div>';
+    }
+
     public static function ajax_inquiries_table(): void
     {
         if (!check_ajax_referer('pothik_admin', 'nonce', false)) {
@@ -1249,6 +1297,7 @@ final class Screens
         $status = isset($_POST['status']) ? sanitize_key(wp_unslash((string) $_POST['status'])) : '';
         $search = isset($_POST['s']) ? sanitize_text_field(wp_unslash((string) $_POST['s'])) : '';
         $share = isset($_POST['share']) ? sanitize_key(wp_unslash((string) $_POST['share'])) : '';
+        $stage = isset($_POST['stage']) ? sanitize_key(wp_unslash((string) $_POST['stage'])) : '';
         $per_page = 20;
 
         $paged_data = InquiryRepository::query(self::inquiry_list_args($page, $per_page, $status, $search, $share));
@@ -1271,6 +1320,7 @@ final class Screens
             'page' => $paged_data['page'],
             'counts' => $counts,
             'showing' => $showing_text,
+            'pager' => wp_kses(self::inquiry_pages((int) $paged_data['page'], (int) $paged_data['pages'], $status, $search, $share, $stage), UI::allowed_html()),
         ]);
     }
 
@@ -1288,7 +1338,7 @@ final class Screens
 
         echo '<div class="card pk-card card-pad pk-card-pad pk-receipt-history">';
         echo '<div class="card-head pk-card-head"><h3>' . esc_html(I18n::t('All receipts')) . '</h3>';
-        echo '<a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => 'new'])) . '">' . esc_html(I18n::t('New receipt')) . '</a></div>';
+        echo '<a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => 'new'])) . '">' . esc_html(I18n::t('New receipt')) . '</a>' . wp_kses(TrashScreen::link('receipt'), UI::allowed_html()) . '</div>';
         if ($rows === []) {
             echo '<p class="sub pk-sub">' . esc_html(I18n::t('No receipts yet. Save the one above to start the list.')) . '</p>';
             echo '</div>';
@@ -1334,6 +1384,10 @@ final class Screens
     {
         if (!Access::can('receipt', 'view')) {
             Access::deny();
+        }
+        if (TrashScreen::wanted()) {
+            TrashScreen::render('receipt');
+            return;
         }
         $wanted = View::arg('receipt');
         if ($wanted === 'new') {

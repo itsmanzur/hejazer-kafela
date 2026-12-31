@@ -8,7 +8,12 @@ Updated: 27 December 2026. Working branch: `hk-gutenbarg` (spelled this way), co
 - Design library in the editor ("Hejazer designs" button) with 18 designs in `patterns/`. Add-ons add more through `pothik_register_designs`.
 - "Hejazer Kafela: blank page" page template (`templates/canvas.php`).
 - Clearer fields and dropdowns in blocks and templates (`assets/css/blocks.css`). Shortcode pages keep their look.
+- Package links: Settings > Public page has "Package links open on", to send them to the user's own page with the Package details block. If the plugin's page is still a draft, publishing such a page in the block editor picks it by itself.
 - Tested on WordPress 7.2, 6.5 and a classic theme. Plugin Check was clean apart from development files that do not ship.
+
+- Data safety: deleted packages, inquiries and receipts go to a trash for 30 days (`app/Trash.php`, own table, `DB_VERSION` 1.4.0). Two people saving at once no longer lose a package, and an editor form opened before somebody else's save asks first (`PackageStore::change()` and `save()`). Settings > Data has a backup of packages and settings (`app/Backup.php`), one person's data by phone number, and automatic deletion of old inquiries, off by default (`app/Privacy.php`).
+- Hooks for add-ons: `pothik_trash_row`, `pothik_item_restored`, `pothik_inquiry_expires`, `pothik_import_package`. The delete hooks fire when an item goes to the trash. Pro does not use the new ones yet, so its lead notes do not come back with a restored inquiry.
+- Tests: `wp eval-file tests/data-wp-test.php --user=1` on a local site. GitHub runs them on every pull request (`.github/workflows/tests.yml`).
 
 Older features are in readme.txt.
 
@@ -17,9 +22,9 @@ Older features are in readme.txt.
 1. Manzur finishes testing the blocks and designs on a local site.
 2. Fix what comes up.
 3. Release only when Manzur says all work is finished:
-   - Version 1.2.0 is already on WordPress.org (18 December 2026) without the blocks, and this code still says 1.2.0. It needs a higher number (1.3.0 is suggested) in the plugin header, `POTHIK_VERSION` and Stable tag.
+   - Version 1.2.1 is on WordPress.org (31 December 2026, fixes only) without the blocks, and this code still says 1.2.0. Its fixes are in this code; its changelog entry still has to be added to readme.txt. This code needs a higher number (1.3.0 is suggested) in the plugin header, `POTHIK_VERSION` and Stable tag.
    - Move the block and design library lines in readme.txt from the 1.2.0 changelog to the new version.
-   - Run Plugin Check and phpcs, test an update from 1.2.0, then merge to `main`.
+   - Run Plugin Check and phpcs, test an update from 1.2.1, then merge to `main`.
 
 ## Later
 
@@ -33,5 +38,7 @@ Already cloned: `git fetch origin`, `git switch hk-gutenbarg`, `git pull --ff-on
 
 ## Log
 
+- 31 Dec 2026: data safety (trash, saving at the same time, backup, personal data, old inquiries) and automatic tests.
+- 30 Dec 2026: tested the blocks, designs, full page template and fields; fixed dead package links and the 404 after an inquiry when the package page is a draft, referral codes on block pages, and phone layout of the header, Compare box and price box.
 - 27 Dec 2026: added these notes and the `finish-work` skill. No plugin code changed.
 - 24 Dec 2026: blocks, design library, field polish.

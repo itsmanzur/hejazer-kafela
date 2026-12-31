@@ -1,0 +1,70 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, hk-gutenbarg]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  wordpress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.1', wp: '6.5' }
+          - { php: '8.3', wp: 'latest' }
+    name: PHP ${{ matrix.php }}, WordPress ${{ matrix.wp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring, intl
+          tools: wp-cli
+          coverage: none
+      - name: PHP syntax
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Install WordPress
+        run: |
+          sudo systemctl start mysql
+          wp core download --path=/tmp/wp --version=${{ matrix.wp }}
+          wp config create --path=/tmp/wp --dbname=wp --dbuser=root --dbpass=root --dbhost=127.0.0.1
+          wp db create --path=/tmp/wp
+          wp core install --path=/tmp/wp --url=http://localhost --title=Test --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
+          cp -r "$GITHUB_WORKSPACE" /tmp/wp/wp-content/plugins/hejazer-kafela
+          wp plugin activate hejazer-kafela --path=/tmp/wp
+      - name: Tests
+        run: |
+          for file in tests/*-wp-test.php; do
+            wp eval-file "$file" --user=1 --path=/tmp/wp
+          done
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Security rules
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+          coverage: none
+      - name: Check nonces, input, output and database queries
+        run: |
+          mkdir /tmp/cs && cd /tmp/cs
+          composer init --no-interaction --name=test/cs
+          composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer require --no-interaction wp-coding-standards/wpcs:^3.1
+          cd "$GITHUB_WORKSPACE"
+          /tmp/cs/vendor/bin/phpcs --standard=WordPress --extensions=php --ignore=tests/ -s \
+            --sniffs=WordPress.Security.EscapeOutput,WordPress.Security.NonceVerification,WordPress.Security.ValidatedSanitizedInput,WordPress.Security.SafeRedirect,WordPress.DB.PreparedSQL,WordPress.DB.PreparedSQLPlaceholders .

@@ -335,6 +335,22 @@ final class Chrome
             'demo_loaded' => [I18n::t('Demo data loaded.'), 'success'],
             'demo_removed' => [I18n::t('Demo data removed.'), 'info'],
             'recreated' => [I18n::t('Package page has been recreated.'), 'success'],
+            'trashed' => [I18n::t('Moved to the trash.'), 'success'],
+            'restored' => [I18n::t('Restored.'), 'success'],
+            'restore_failed' => [I18n::t('This could not be restored.'), 'error'],
+            'purged' => [I18n::t('Deleted for good.'), 'info'],
+            'person_none' => [I18n::t('Nothing found for this number. Type the full number.'), 'info'],
+            'person_erased' => [I18n::t('Every inquiry of this number was deleted.'), 'success'],
+            'backup_bad' => [I18n::t('This is not a Hejazer Kafela backup file.'), 'error'],
+            // The numbers are sent plus one, because an empty value is left out of the link.
+            'backup_added' => [
+                sprintf(
+                    I18n::t('Packages added: %1$d. Left as they are: %2$d.'),
+                    max(0, absint(View::arg('backup_added')) - 1),
+                    max(0, absint(View::arg('backup_skipped')) - 1)
+                ),
+                'success',
+            ],
         ];
 
         foreach ($items as $key => [$msg, $type]) {

@@ -3081,3 +3081,15 @@ body.pothik-readonly .pk-admin form[method="post"] button{pointer-events:none;op
 
 /* On phones the screen header is tall; let it scroll away instead of covering the work. */
 @media (max-width:600px){.pk-admin .pk-head{position:static}}
+
+/* Settings > Data: backup and one person's data. */
+.pk-admin .st-pane.pk-data-tools:not([hidden]){margin-top:16px}
+.pk-admin .pk-tool-form{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;flex:0 1 380px;min-width:0}
+.pk-admin .pk-tool-form input[type="file"],.pk-admin .pk-tool-form .input{flex:1 1 200px;min-width:0;max-width:100%}
+.pk-admin .pk-tool-check{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.pk-admin .pk-tool-actions{display:inline-flex;gap:8px}
+.pk-admin .pk-conflict{margin:0 0 16px}
+@media (max-width:700px){
+  .pk-admin .pk-data-tools .set-row{flex-direction:column;align-items:stretch}
+  .pk-admin .pk-tool-form{flex:0 1 auto;justify-content:flex-start}
+}

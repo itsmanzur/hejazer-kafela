@@ -18,6 +18,14 @@ if (!defined('ABSPATH')) {
 
 final class PackageStore
 {
+    /** Fields with their own text in each language. */
+    private const PROSE = [
+        'agency', 'kicker', 'title', 'route', 'group_note',
+        'makkah_hotel', 'makkah_similar',
+        'madinah_hotel', 'madinah_similar',
+        'food_note', 'docs', 'cancel', 'inclusions', 'exclusions', 'itinerary',
+    ];
+
     /** @var array<int, array<string, mixed>>|null */
     private static ?array $memo = null;
 
@@ -308,7 +316,7 @@ final class PackageStore
     public static function has_demo(): bool
     {
         foreach (self::all() as $row) {
-            if (!empty($row['demo']) || ($row['id'] ?? '') === 'sample') {
+            if (!empty($row['demo'])) {
                 return true;
             }
         }
@@ -318,24 +326,18 @@ final class PackageStore
 
     public static function load_demo(): void
     {
-        $rows = self::all();
         if (!self::has_demo()) {
             $sample = Country::localize_demo(self::defaults());
-            $sample['id'] = 'sample';
+            $sample['id'] = self::find('sample') === null ? 'sample' : self::fresh_id();
             $sample['demo'] = true;
             $sample['status'] = 'published';
-            array_unshift($rows, $sample);
-            self::put($rows);
+            self::change(static fn (array $rows): array => array_merge([$sample], $rows));
         }
     }
 
     public static function remove_demo(): void
     {
-        $rows = array_values(array_filter(
-            self::all(),
-            static fn (array $row): bool => empty($row['demo']) && ($row['id'] ?? '') !== 'sample'
-        ));
-        self::put($rows);
+        self::change(static fn (array $rows): array => array_filter($rows, static fn (array $row): bool => empty($row['demo'])));
     }
 
     public static function handle_create(): void
@@ -345,10 +347,12 @@ final class PackageStore
         }
         check_admin_referer('pothik_new_package');
 
-        $rows = self::all();
         $row = self::blank();
-        $rows[] = $row;
-        self::put($rows);
+        self::change(static function (array $rows) use ($row): array {
+            $rows[] = $row;
+
+            return $rows;
+        });
         do_action('pothik_package_created', (string) $row['id'], $row);
 
         wp_safe_redirect(Admin\View::url('pothik-package', ['package' => (string) $row['id']]));
@@ -365,25 +369,84 @@ final class PackageStore
         $post = wp_unslash($_POST);
         $post = is_array($post) ? $post : [];
         $id = sanitize_key((string) ($post['package_id'] ?? ''));
-        $current = self::find($id);
-        if ($current === null) {
+        $seen = isset($post['rev']) && is_scalar($post['rev']) ? absint($post['rev']) : null;
+        $result = self::save($id, self::from_post($post), $seen);
+        if ($result === 'missing') {
             wp_safe_redirect(admin_url('admin.php?page=pothik-package'));
             exit;
         }
 
-        $merged = self::merge_language($current, self::from_post($post));
-        $merged['id'] = $id;
-        $rows = self::all();
-        foreach ($rows as $index => $row) {
-            if (($row['id'] ?? '') === $id) {
-                $rows[$index] = $merged;
-            }
-        }
-        self::put($rows);
-        do_action('pothik_package_saved', $id, $current, $merged);
-
-        wp_safe_redirect(Admin\View::url('pothik-package', ['package' => $id, 'updated' => 1]));
+        wp_safe_redirect(Admin\View::url('pothik-package', ['package' => $id, $result === 'conflict' ? 'conflict' : 'updated' => 1]));
         exit;
+    }
+
+    /**
+     * Save the editor form. $seen is the revision the form was opened with: when somebody else saved the
+     * package in the meantime, nothing is overwritten and the typed values wait for this user in unsaved().
+     *
+     * @param array<string, mixed> $incoming
+     * @return string saved, conflict or missing
+     */
+    public static function save(string $id, array $incoming, ?int $seen = null): string
+    {
+        $state = 'missing';
+        $before = [];
+        $after = [];
+        self::change(static function (array $rows) use ($id, $incoming, $seen, &$state, &$before, &$after): ?array {
+            foreach ($rows as $index => $row) {
+                if (($row['id'] ?? '') !== $id) {
+                    continue;
+                }
+                $before = $row;
+                $after = self::merge_language($row, $incoming);
+                $after['id'] = $id;
+                // A sample the office has edited is theirs now, so "Remove demo" leaves it alone.
+                $after['demo'] = false;
+                if ($seen !== null && $seen !== $row['rev']) {
+                    $state = 'conflict';
+
+                    return null;
+                }
+                $state = 'saved';
+                $after['rev'] = $row['rev'] + 1;
+                $rows[$index] = $after;
+
+                return $rows;
+            }
+
+            return null;
+        });
+
+        if ($state === 'conflict') {
+            set_transient(self::unsaved_key($id), $after, HOUR_IN_SECONDS);
+        } elseif ($state === 'saved') {
+            delete_transient(self::unsaved_key($id));
+            do_action('pothik_package_saved', $id, $before, $after);
+        }
+
+        return $state;
+    }
+
+    /**
+     * What this user typed when their save met a newer version, ready to be saved over it.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function unsaved(string $id): ?array
+    {
+        $current = self::find($id);
+        $typed = get_transient(self::unsaved_key($id));
+        if ($current === null || !is_array($typed)) {
+            return null;
+        }
+        $typed['rev'] = $current['rev'];
+
+        return self::ready($typed);
+    }
+
+    private static function unsaved_key(string $id): string
+    {
+        return 'pothik_unsaved_' . get_current_user_id() . '_' . $id;
     }
 
     public static function handle_delete(): void
@@ -394,15 +457,9 @@ final class PackageStore
         check_admin_referer('pothik_delete_package');
 
         $id = isset($_POST['package_id']) ? sanitize_key(wp_unslash((string) $_POST['package_id'])) : '';
-        $before = self::find($id) ?? [];
-        $rows = array_values(array_filter(
-            self::all(),
-            static fn (array $row): bool => ($row['id'] ?? '') !== $id
-        ));
-        self::put($rows);
-        do_action('pothik_package_deleted', $id, $before);
+        $done = self::delete($id);
 
-        wp_safe_redirect(Admin\View::url('pothik-package', ['updated' => 1]));
+        wp_safe_redirect(Admin\View::url('pothik-package', $done ? ['trashed' => 1] : []));
         exit;
     }
 
@@ -416,25 +473,11 @@ final class PackageStore
         $post = wp_unslash($_POST);
         $post = is_array($post) ? $post : [];
         $id = sanitize_key((string) ($post['package_id'] ?? ''));
-        $current = self::find($id);
-        $rows = self::all();
-        if ($current === null) {
+        $copy = self::duplicate($id);
+        if ($copy === null) {
             wp_safe_redirect(self::copy_back($post, ''));
             exit;
         }
-        $copy = $current;
-        $copy['id'] = self::fresh_id();
-        $copy['status'] = 'draft';
-        $copy['demo'] = false;
-        $copy['title'] = self::copied_title((string) ($copy['title'] ?? ''), ' copy');
-        $bn = is_array($copy['bn'] ?? null) ? $copy['bn'] : [];
-        if (isset($bn['title']) && is_string($bn['title'])) {
-            $bn['title'] = self::copied_title($bn['title'], ' কপি');
-        }
-        $copy['bn'] = $bn;
-        $rows[] = $copy;
-        self::put($rows);
-        do_action('pothik_package_created', (string) $copy['id'], $copy);
 
         wp_safe_redirect(self::copy_back($post, (string) $copy['id']));
         exit;
@@ -448,21 +491,7 @@ final class PackageStore
         check_admin_referer('pothik_toggle_package_status');
 
         $id = isset($_POST['package_id']) ? sanitize_key(wp_unslash((string) $_POST['package_id'])) : '';
-        $rows = self::all();
-        $old_status = '';
-        $new_status = '';
-        foreach ($rows as $index => $row) {
-            if (($row['id'] ?? '') === $id) {
-                $old_status = ($row['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
-                $new_status = $old_status === 'published' ? 'draft' : 'published';
-                $rows[$index]['status'] = $new_status;
-                break;
-            }
-        }
-        self::put($rows);
-        if ($old_status !== '' && $old_status !== $new_status) {
-            do_action('pothik_package_status_changed', $id, $old_status, $new_status);
-        }
+        self::toggle_status($id);
 
         $back = isset($_POST['back']) ? sanitize_key(wp_unslash((string) $_POST['back'])) : 'pothik-package';
         wp_safe_redirect(admin_url('admin.php?page=' . $back . '&updated=1'));
@@ -477,28 +506,9 @@ final class PackageStore
         }
 
         $id = isset($_POST['package_id']) ? sanitize_key(wp_unslash((string) $_POST['package_id'])) : '';
-        $rows = self::all();
-        $new_status = 'draft';
-        $old_status = '';
-        $found = false;
-
-        foreach ($rows as $index => $row) {
-            if (($row['id'] ?? '') === $id) {
-                $old_status = ($row['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
-                $new_status = $old_status === 'published' ? 'draft' : 'published';
-                $rows[$index]['status'] = $new_status;
-                $found = true;
-                break;
-            }
-        }
-
-        if (!$found) {
+        $new_status = self::toggle_status($id);
+        if ($new_status === '') {
             wp_send_json_error(['message' => 'Package not found'], 404);
-        }
-
-        self::put($rows);
-        if ($old_status !== '' && $old_status !== $new_status) {
-            do_action('pothik_package_status_changed', $id, $old_status, $new_status);
         }
 
         wp_send_json_success([
@@ -509,6 +519,34 @@ final class PackageStore
         ]);
     }
 
+    /**
+     * Publish a draft or take a published package back to draft. Returns the new status, or '' without such a package.
+     */
+    public static function toggle_status(string $id): string
+    {
+        $old_status = '';
+        $new_status = '';
+        self::change(static function (array $rows) use ($id, &$old_status, &$new_status): ?array {
+            foreach ($rows as $index => $row) {
+                if (($row['id'] ?? '') === $id) {
+                    $old_status = $row['status'];
+                    $new_status = $old_status === 'published' ? 'draft' : 'published';
+                    $rows[$index]['status'] = $new_status;
+                    $rows[$index]['rev'] = $row['rev'] + 1;
+
+                    return $rows;
+                }
+            }
+
+            return null;
+        });
+        if ($new_status !== '') {
+            do_action('pothik_package_status_changed', $id, $old_status, $new_status);
+        }
+
+        return $new_status;
+    }
+
     public static function ajax_delete(): void
     {
         check_ajax_referer('pothik_admin', 'nonce');
@@ -517,15 +555,135 @@ final class PackageStore
         }
 
         $id = isset($_POST['package_id']) ? sanitize_key(wp_unslash((string) $_POST['package_id'])) : '';
-        $before = self::find($id) ?? [];
-        $rows = array_values(array_filter(
-            self::all(),
-            static fn (array $row): bool => ($row['id'] ?? '') !== $id
-        ));
-        self::put($rows);
-        do_action('pothik_package_deleted', $id, $before);
+        if (!self::delete($id)) {
+            wp_send_json_error(['message' => 'Package not deleted'], 404);
+        }
 
         wp_send_json_success(['id' => $id]);
+    }
+
+    /**
+     * Take a package out of the list and keep a copy in the trash. The demo package is not kept.
+     */
+    public static function delete(string $id): bool
+    {
+        $before = null;
+        self::change(static function (array $rows) use ($id, &$before): ?array {
+            foreach ($rows as $index => $row) {
+                if (($row['id'] ?? '') !== $id) {
+                    continue;
+                }
+                if (empty($row['demo']) && !Trash::put('package', $id, I18n::field($row, 'title'), $row)) {
+                    return null;
+                }
+                $before = $row;
+                unset($rows[$index]);
+
+                return $rows;
+            }
+
+            return null;
+        });
+        if ($before === null) {
+            return false;
+        }
+        do_action('pothik_package_deleted', $id, $before);
+
+        return true;
+    }
+
+    /**
+     * Put a deleted package back. Trash calls this.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function restore(array $row): bool
+    {
+        $row = self::ready($row);
+        $done = false;
+        self::change(static function (array $rows) use ($row, &$done): ?array {
+            if (in_array($row['id'], array_column($rows, 'id'), true)) {
+                return null;
+            }
+            $done = true;
+            $rows[] = $row;
+
+            return $rows;
+        });
+
+        return $done;
+    }
+
+    /**
+     * Add packages from a backup. A package whose id is already here stays as it is.
+     *
+     * @param array<int, mixed> $incoming
+     * @return array{added: int, skipped: int}
+     */
+    public static function import(array $incoming): array
+    {
+        $added = [];
+        $skipped = 0;
+        self::change(static function (array $rows) use ($incoming, &$added, &$skipped): array {
+            $used = array_flip(array_column($rows, 'id'));
+            foreach ($incoming as $raw) {
+                $row = is_array($raw) ? self::clean($raw) : null;
+                if ($row === null || isset($used[$row['id']])) {
+                    $skipped++;
+                    continue;
+                }
+                $used[$row['id']] = true;
+                $added[] = $row;
+                $rows[] = $row;
+            }
+
+            return $rows;
+        });
+        foreach ($added as $row) {
+            do_action('pothik_package_created', (string) $row['id'], $row);
+        }
+
+        return ['added' => count($added), 'skipped' => $skipped];
+    }
+
+    /**
+     * A package from a file, cleaned by the same rules as the editor form.
+     *
+     * @param array<string, mixed> $raw
+     * @return array<string, mixed>|null
+     */
+    private static function clean(array $raw): ?array
+    {
+        $id = is_string($raw['id'] ?? null) ? substr(sanitize_key($raw['id']), 0, 50) : '';
+        if ($id === '') {
+            return null;
+        }
+        $form = static function (array $source): array {
+            $post = array_filter($source, 'is_scalar');
+            foreach (['inclusions', 'exclusions', 'itinerary'] as $key) {
+                $post[$key] = implode("\n", array_filter(is_array($source[$key] ?? null) ? $source[$key] : [], 'is_scalar'));
+            }
+            foreach (is_array($source['prices'] ?? null) ? $source['prices'] : [] as $key => $price) {
+                $post['price_' . $key] = is_scalar($price) ? (string) (int) $price : '';
+            }
+
+            return self::from_post($post);
+        };
+        $row = $form($raw);
+        $bn = $form(is_array($raw['bn'] ?? null) ? $raw['bn'] : []);
+        $row['bn'] = array_filter(
+            array_intersect_key($bn, array_flip(self::PROSE)),
+            static fn ($value): bool => $value !== '' && $value !== []
+        );
+        $row['id'] = $id;
+
+        /**
+         * A cleaned package from a backup, for add-ons that keep their own fields in it.
+         *
+         * @param array<string, mixed> $row
+         * @param array<string, mixed> $raw As it is in the file. Clean anything taken from it.
+         */
+        return self::ready((array) apply_filters('pothik_import_package', $row, $raw));
     }
 
     public static function ajax_copy(): void
@@ -536,25 +694,10 @@ final class PackageStore
         }
 
         $id = isset($_POST['package_id']) ? sanitize_key(wp_unslash((string) $_POST['package_id'])) : '';
-        $current = self::find($id);
-        $rows = self::all();
-        if ($current === null) {
+        $copy = self::duplicate($id);
+        if ($copy === null) {
             wp_send_json_error(['message' => 'Package not found'], 404);
         }
-
-        $copy = $current;
-        $copy['id'] = self::fresh_id();
-        $copy['status'] = 'draft';
-        $copy['demo'] = false;
-        $copy['title'] = self::copied_title((string) ($copy['title'] ?? ''), ' copy');
-        $bn = is_array($copy['bn'] ?? null) ? $copy['bn'] : [];
-        if (isset($bn['title']) && is_string($bn['title'])) {
-            $bn['title'] = self::copied_title($bn['title'], ' কপি');
-        }
-        $copy['bn'] = $bn;
-        $rows[] = $copy;
-        self::put($rows);
-        do_action('pothik_package_created', (string) $copy['id'], $copy);
 
         ob_start();
         Screens::package_card($copy);
@@ -567,6 +710,37 @@ final class PackageStore
     }
 
     /**
+     * A draft copy of a package, added to the list.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function duplicate(string $id): ?array
+    {
+        $copy = self::find($id);
+        if ($copy === null) {
+            return null;
+        }
+        $copy['id'] = self::fresh_id();
+        $copy['status'] = 'draft';
+        $copy['demo'] = false;
+        $copy['rev'] = 0;
+        $copy['title'] = self::copied_title((string) ($copy['title'] ?? ''), ' copy');
+        $bn = is_array($copy['bn'] ?? null) ? $copy['bn'] : [];
+        if (isset($bn['title']) && is_string($bn['title'])) {
+            $bn['title'] = self::copied_title($bn['title'], ' কপি');
+        }
+        $copy['bn'] = $bn;
+        self::change(static function (array $rows) use ($copy): array {
+            $rows[] = $copy;
+
+            return $rows;
+        });
+        do_action('pothik_package_created', (string) $copy['id'], $copy);
+
+        return $copy;
+    }
+
+    /**
      * English stays on the root fields. Bangla lives under bn.
      * In bn mode, only save keys that have non-empty values differing from English root.
      *
@@ -576,17 +750,13 @@ final class PackageStore
      */
     private static function merge_language(array $current, array $incoming): array
     {
-        $prose = [
-            'agency', 'kicker', 'title', 'route', 'group_note',
-            'makkah_hotel', 'makkah_similar', 'makkah_stars',
-            'madinah_hotel', 'madinah_similar', 'madinah_stars',
-            'food_note', 'docs', 'cancel', 'inclusions', 'exclusions', 'itinerary',
-        ];
-        $neutral = ['phone', 'whatsapp', 'days', 'nights_makkah', 'nights_madinah', 'makkah_meters', 'madinah_meters', 'prices', 'status', 'departure', 'is_ramadan'];
+        $neutral = ['phone', 'whatsapp', 'days', 'nights_makkah', 'nights_madinah', 'makkah_meters', 'madinah_meters', 'makkah_stars', 'madinah_stars', 'prices', 'status', 'departure', 'is_ramadan'];
 
         if (I18n::lang() === 'bn') {
             $bn = is_array($current['bn'] ?? null) ? $current['bn'] : [];
-            foreach ($prose as $key) {
+            // One star rating for both languages.
+            unset($bn['makkah_stars'], $bn['madinah_stars']);
+            foreach (self::PROSE as $key) {
                 if (in_array($key, ['inclusions', 'exclusions', 'itinerary'], true)) {
                     $submitted = (array) ($incoming[$key] ?? []);
                     $root = (array) ($current[$key] ?? []);
@@ -616,9 +786,11 @@ final class PackageStore
         }
 
         $bn = is_array($current['bn'] ?? null) ? $current['bn'] : [];
+        unset($bn['makkah_stars'], $bn['madinah_stars']);
         $incoming['bn'] = $bn;
 
-        return $incoming;
+        // Keep values an add-on stored on the package.
+        return array_merge($current, $incoming);
     }
 
     /**
@@ -633,6 +805,8 @@ final class PackageStore
 
             return mb_substr($value, 0, $limit);
         };
+        $stars = static fn (string $key): string => in_array($text($key, 40), ['', '0'], true) ? '' : $text($key, 40);
+        $number = static fn (string $key): int => isset($post[$key]) ? absint(Format::digits((string) $post[$key])) : 0;
         $lines = static function (string $key) use ($post): array {
             $raw = isset($post[$key]) ? sanitize_textarea_field((string) $post[$key]) : '';
             $rows = preg_split('/\r\n|\r|\n/', $raw) ?: [];
@@ -649,7 +823,7 @@ final class PackageStore
 
         $prices = [];
         foreach (array_keys($base['prices']) as $key) {
-            $prices[$key] = isset($post['price_' . $key]) ? absint(preg_replace('/\D+/', '', (string) $post['price_' . $key])) : 0;
+            $prices[$key] = isset($post['price_' . $key]) ? Format::amount((string) $post['price_' . $key]) : 0;
         }
 
         $status = isset($post['status']) && in_array($post['status'], ['draft', 'published'], true)
@@ -669,19 +843,19 @@ final class PackageStore
             'whatsapp' => $text('whatsapp', 20),
             'kicker' => $text('kicker', 80),
             'title' => $text('title', 120),
-            'days' => isset($post['days']) ? absint($post['days']) : 0,
-            'nights_makkah' => isset($post['nights_makkah']) ? absint($post['nights_makkah']) : 0,
-            'nights_madinah' => isset($post['nights_madinah']) ? absint($post['nights_madinah']) : 0,
+            'days' => $number('days'),
+            'nights_makkah' => $number('nights_makkah'),
+            'nights_madinah' => $number('nights_madinah'),
             'route' => $text('route', 80),
             'group_note' => $text('group_note', 80),
             'makkah_hotel' => $text('makkah_hotel', 120),
             'makkah_similar' => $text('makkah_similar', 40),
-            'makkah_stars' => $text('makkah_stars', 40),
-            'makkah_meters' => isset($post['makkah_meters']) ? absint($post['makkah_meters']) : 0,
+            'makkah_stars' => $stars('makkah_stars'),
+            'makkah_meters' => $number('makkah_meters'),
             'madinah_hotel' => $text('madinah_hotel', 120),
             'madinah_similar' => $text('madinah_similar', 40),
-            'madinah_stars' => $text('madinah_stars', 40),
-            'madinah_meters' => isset($post['madinah_meters']) ? absint($post['madinah_meters']) : 0,
+            'madinah_stars' => $stars('madinah_stars'),
+            'madinah_meters' => $number('madinah_meters'),
             'prices' => $prices,
             'food_note' => $text('food_note', 160),
             'inclusions' => $lines('inclusions'),
@@ -722,6 +896,7 @@ final class PackageStore
         $row['departure'] = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $departure) === 1 ? $departure : '';
         $row['is_ramadan'] = !empty($row['is_ramadan']);
         $row['demo'] = !empty($row['demo']);
+        $row['rev'] = absint($row['rev'] ?? 0);
         $row['days'] = min(365, absint($row['days'] ?? 0));
         $row['nights_makkah'] = min(365, absint($row['nights_makkah'] ?? 0));
         $row['nights_madinah'] = min(365, absint($row['nights_madinah'] ?? 0));
@@ -784,11 +959,33 @@ final class PackageStore
     }
 
     /**
-     * @param array<int, array<string, mixed>> $rows
+     * Change the package list. All packages live in one option, so two people saving at the same moment would
+     * each write the whole list and one change would be lost. A database lock makes them take turns, and the
+     * list is read again inside the lock. The callback returns the new list, or null to leave it as it is.
+     * Without lock support in the database the change still runs, on the freshly read list.
+     *
+     * @param callable(array<int, array<string, mixed>>): (array<int, array<string, mixed>>|null) $edit
      */
-    private static function put(array $rows): void
+    private static function change(callable $edit): void
     {
-        self::$memo = null;
-        update_option('pothik_packages', array_values($rows), false);
+        global $wpdb;
+        $lock = 'pothik_' . md5(DB_NAME . $wpdb->prefix . 'packages');
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery -- a named lock, not a table query.
+        $locked = (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 10)', $lock)) === '1';
+        try {
+            self::$memo = null;
+            wp_cache_delete('pothik_packages', 'options');
+            wp_cache_delete('alloptions', 'options');
+            $rows = $edit(self::all());
+            if ($rows !== null) {
+                update_option('pothik_packages', array_values($rows), false);
+            }
+        } finally {
+            self::$memo = null;
+            if ($locked) {
+                $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+            }
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery
     }
 }

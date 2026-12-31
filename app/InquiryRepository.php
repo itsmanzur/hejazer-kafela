@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 
 final class InquiryRepository
 {
-    public const DB_VERSION = '1.3.0';
+    public const DB_VERSION = '1.4.0';
 
     public static function table_name(): string
     {
@@ -81,6 +81,7 @@ final class InquiryRepository
         if (version_compare((string) $current_version, self::DB_VERSION, '<')) {
             self::init_table();
             self::migrate_legacy();
+            Trash::init_table();
             ReceiptStore::init_table();
             ReceiptStore::migrate_legacy();
             update_option('pothik_db_version', self::DB_VERSION, false);
@@ -453,11 +454,7 @@ final class InquiryRepository
     {
         global $wpdb;
         $table = self::table_name();
-        $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, replied, status FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1",
-            $id,
-            $id
-        ));
+        $row = self::row($id);
         if (!$row) {
             return false;
         }
@@ -497,23 +494,38 @@ final class InquiryRepository
         if ($id === '') {
             return null;
         }
-        global $wpdb;
-        $table = self::table_name();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1", $id, $id), ARRAY_A);
+        $row = self::row($id);
 
-        return is_array($row) ? self::format_row($row) : null;
+        return $row !== null ? self::format_row($row) : null;
     }
 
     /**
-     * Set the replied flag. Fires pothik_inquiry_reply_toggled.
+     * The database row for a UUID or a numeric id. MySQL reads a text such as "5f3a..." as the number 5,
+     * so the id column is only compared with an all-digit value, and a UUID match always wins.
      */
-    public static function set_replied(string $id, bool $replied): bool
+    private static function row(string $id): ?object
+    {
+        if ($id === '') {
+            return null;
+        }
+        global $wpdb;
+        $table = self::table_name();
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE uuid = %s ORDER BY id ASC LIMIT 1", $id));
+        if (!is_object($row) && ctype_digit($id)) {
+            $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", (int) $id));
+        }
+
+        return is_object($row) ? $row : null;
+    }
+
+    /**
+     * Set the replied flag. Fires pothik_inquiry_reply_toggled unless $announce is false.
+     */
+    public static function set_replied(string $id, bool $replied, bool $announce = true): bool
     {
         global $wpdb;
         $table = self::table_name();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT id, replied FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1", $id, $id));
+        $row = self::row($id);
         if (!$row) {
             return false;
         }
@@ -535,33 +547,79 @@ final class InquiryRepository
             return false;
         }
         self::clear_waiting_cache();
-        do_action('pothik_inquiry_reply_toggled', $id, $replied);
+        if ($announce) {
+            do_action('pothik_inquiry_reply_toggled', $id, $replied);
+        }
 
         return true;
     }
 
     /**
-     * Delete an inquiry by UUID or ID.
+     * Move an inquiry to the trash, by UUID or ID. A demo inquiry is not kept.
      */
     public static function delete_by_id(string $id, bool $announce = true): bool
     {
+        $before = self::row($id);
+        if ($before === null) {
+            return false;
+        }
+        if ((int) $before->demo !== 1 && !Trash::put('inquiry', (string) ($before->uuid !== '' ? $before->uuid : $before->id), (string) $before->name, (array) $before)) {
+            return false;
+        }
+
+        return self::remove($id, $before, $announce);
+    }
+
+    /**
+     * Delete an inquiry for good, without keeping a copy in the trash.
+     */
+    public static function erase(string $id): bool
+    {
+        $before = self::row($id);
+        if ($before === null) {
+            return false;
+        }
+
+        return self::remove($id, $before, true);
+    }
+
+    /**
+     * Put a deleted inquiry back with its old number and date. Trash calls this.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function restore(array $row): bool
+    {
+        global $wpdb;
+        $formats = [
+            'id' => '%d', 'uuid' => '%s', 'created_gmt' => '%s', 'name' => '%s', 'phone' => '%s', 'whatsapp' => '%s',
+            'city' => '%s', 'share' => '%s', 'adults' => '%d', 'children' => '%d', 'infants' => '%d', 'trip' => '%s',
+            'note' => '%s', 'package_id' => '%s', 'package_title' => '%s', 'status' => '%s', 'replied' => '%d',
+            'demo' => '%d', 'ref' => '%s',
+        ];
+        $data = array_intersect_key($row, $formats);
+        $id = absint($data['id'] ?? 0);
+        $uuid = (string) ($data['uuid'] ?? '');
+        if ($id < 1 || ($uuid !== '' && self::row($uuid) !== null)) {
+            return false;
+        }
+        $data = array_merge(array_intersect_key($formats, $data), $data);
+        $done = (bool) $wpdb->insert(self::table_name(), $data, array_values(array_intersect_key($formats, $data)));
+        self::clear_waiting_cache();
+
+        return $done;
+    }
+
+    private static function remove(string $id, object $before, bool $announce): bool
+    {
         global $wpdb;
         $table = self::table_name();
-        $before = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1",
-            $id,
-            $id
-        ), ARRAY_A);
-        $result = $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$table} WHERE uuid = %s OR id = %s",
-            $id,
-            $id
-        ));
+        $result = $wpdb->delete($table, ['id' => (int) $before->id], ['%d']);
 
         if ($result !== false && (int) $result > 0) {
             self::clear_waiting_cache();
             if ($announce) {
-                do_action('pothik_inquiry_deleted', $id, is_array($before) ? $before : []);
+                do_action('pothik_inquiry_deleted', $id, (array) $before);
             }
             return true;
         }
@@ -662,14 +720,7 @@ final class InquiryRepository
             wp_send_json_error(['message' => 'Missing ID'], 400);
         }
 
-        global $wpdb;
-        $table = self::table_name();
-        $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, name, replied FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1",
-            $id,
-            $id
-        ));
-
+        $row = self::row($id);
         if (!$row) {
             wp_send_json_error(['message' => 'Inquiry not found'], 404);
         }
@@ -718,7 +769,9 @@ final class InquiryRepository
         if ($op === 'reply') {
             $changed = 0;
             foreach ($ids as $id) {
-                if (self::toggle_reply($id, false)) {
+                // "Mark replied" leaves the ones already replied to as they are.
+                $row = self::row($id);
+                if ($row !== null && (int) $row->replied !== 1 && self::set_replied($id, true, false)) {
                     $changed++;
                 }
             }
@@ -741,7 +794,7 @@ final class InquiryRepository
             if ($changed > 0) {
                 do_action('pothik_inquiries_bulk', 'delete', $changed);
             }
-            wp_safe_redirect(Admin\View::url('pothik-inquiries', ['updated' => 'deleted']));
+            wp_safe_redirect(Admin\View::url('pothik-inquiries', ['trashed' => 1]));
             exit;
         }
 
@@ -778,11 +831,20 @@ final class InquiryRepository
         if (!empty($ids)) {
             $placeholders = implode(',', array_fill(0, count($ids), '%s'));
             $params = array_merge($ids, $ids);
-            $results = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} WHERE uuid IN ($placeholders) OR id IN ($placeholders) ORDER BY created_gmt DESC", ...$params));
+            $results = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} WHERE uuid IN ($placeholders) OR CAST(id AS CHAR) IN ($placeholders) ORDER BY created_gmt DESC", ...$params));
         } else {
             $results = $wpdb->get_results("SELECT * FROM {$table} ORDER BY created_gmt DESC");
         }
-        $rows = is_array($results) ? $results : [];
+        self::send_csv(is_array($results) ? $results : []);
+    }
+
+    /**
+     * Send these inquiry rows as a file and stop. Callers have checked the nonce and the access.
+     *
+     * @param array<int, object> $rows
+     */
+    public static function send_csv(array $rows): void
+    {
         do_action('pothik_inquiries_exported', count($rows));
 
         $filename = 'pothik-inquiries-' . gmdate('Y-m-d') . '.csv';

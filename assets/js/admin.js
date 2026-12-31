@@ -23,6 +23,16 @@
         }
         return digits;
     }
+    // Whole amount as 0-9 digits: Bangla, Arabic and Persian digits count, the part after the decimal mark does not.
+    function pkDigits(value) {
+        var mark = moneyCfg.sep === '.' ? ',' : '.';
+        return String(value == null ? '' : value)
+            .replace(/[\u09E6-\u09EF]/g, function (d) { return String(d.charCodeAt(0) - 0x09E6); })
+            .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+            .split(mark)[0]
+            .replace(/\D/g, '');
+    }
     function pkMoney(amount, cfg) {
         cfg = cfg || {};
         var symbol = typeof cfg.symbol === 'string' ? cfg.symbol : '৳';
@@ -1719,7 +1729,22 @@
                                 updateCounts();
                                 filterCards();
                             }, 300);
-                            toast(i18n.packageDeleted || 'Package deleted');
+                            toast(i18n.packageDeleted || 'Moved to the trash.', function () {
+                                var back = new FormData();
+                                back.append('action', 'pothik_undo_delete');
+                                back.append('nonce', config.nonce);
+                                back.append('package_id', id);
+                                fetch(config.ajax, { method: 'POST', body: back })
+                                    .then(function (res) { return res.json(); })
+                                    .then(function (json) {
+                                        if (json && json.success) {
+                                            window.location.reload();
+                                        } else {
+                                            toast(i18n.restoreFailed || 'This could not be restored.');
+                                        }
+                                    })
+                                    .catch(function () { toast('Network error'); });
+                            });
                         } else {
                             toast('Could not delete package');
                         }
@@ -1887,7 +1912,7 @@
             inp.addEventListener('input', function () {
                 var cursor = inp.selectionStart;
                 var oldLen = inp.value.length;
-                var clean = inp.value.replace(/\D/g, '');
+                var clean = pkDigits(inp.value);
                 inp.value = clean ? formatSouthAsian(clean) : '';
                 var newLen = inp.value.length;
                 inp.setSelectionRange(cursor + (newLen - oldLen), cursor + (newLen - oldLen));
@@ -1982,6 +2007,7 @@
                 days.forEach(function (dText, idx) {
                     var li = document.createElement('li');
                     li.innerHTML = '<span class="d">D' + (idx + 1) + '</span><input value="' + (dText || '').replace(/"/g, '&quot;') + '"><button type="button" class="icon-btn pk-icon-btn" aria-label="Remove day"><svg class="i sm"><use href="#i-trash"/></svg></button>';
+                    li.querySelector('input').placeholder = dayHints[idx] || '';
                     li.querySelector('input').addEventListener('input', function () {
                         syncItinerary();
                     });
@@ -2000,9 +2026,14 @@
             }
 
             var initDays = (itinArea.value || '').split('\n').filter(function (s) { return s.trim() !== ''; });
+            var dayHints = (itinArea.getAttribute('data-ph') || '').split('\n').filter(function (s) { return s.trim() !== ''; });
             if (initDays.length === 0) {
+                // Examples are shown as hints only; saved as text they would go live as the package's day plan.
+                initDays = [''];
+            }
+            if (dayHints.length === 0) {
                 var fromCity = typeof moneyCfg.city === 'string' ? moneyCfg.city : 'Dhaka';
-                initDays = [(fromCity ? fromCity + ' → ' : '') + 'Jeddah, transfer to Makkah, perform Umrah', 'Masjid al-Haram, ibadah', 'Train to Madinah', 'Madinah ziyarah', 'Madinah' + (fromCity ? ' → ' + fromCity : '')];
+                dayHints = [(fromCity ? fromCity + ' → ' : '') + 'Jeddah, transfer to Makkah, perform Umrah', 'Masjid al-Haram, ibadah', 'Train to Madinah', 'Madinah ziyarah', 'Madinah' + (fromCity ? ' → ' + fromCity : '')];
             }
             renderTimeline(initDays);
 
@@ -2011,6 +2042,7 @@
                     var count = tlList.querySelectorAll('li').length;
                     var li = document.createElement('li');
                     li.innerHTML = '<span class="d">D' + (count + 1) + '</span><input value=""><button type="button" class="icon-btn pk-icon-btn" aria-label="Remove day"><svg class="i sm"><use href="#i-trash"/></svg></button>';
+                    li.querySelector('input').placeholder = dayHints[count] || '';
                     li.querySelector('input').addEventListener('input', syncItinerary);
                     li.querySelector('button').addEventListener('click', function () {
                         li.remove();
@@ -2081,9 +2113,11 @@
         function doSave() {
             // Strip commas from money fields before form submission
             document.querySelectorAll('[data-money-in]').forEach(function (inp) {
-                inp.value = inp.value.replace(/\D/g, '');
+                inp.value = pkDigits(inp.value);
             });
             dirty = false;
+            // form.submit() fires no submit event, so the browser would ask "Leave site?" on every save.
+            clearFormDirty(form);
             form.submit();
         }
 
@@ -2182,6 +2216,8 @@
                         tbody.innerHTML = json.data.tbody;
                         if (emptyBox) emptyBox.hidden = (json.data.total > 0);
                         if (showingEl) showingEl.textContent = json.data.showing;
+                        var pages = document.getElementById('inqPages');
+                        if (pages && typeof json.data.pager === 'string') pages.outerHTML = json.data.pager;
 
                         if (json.data.counts && chipsBox) {
                             var allB = chipsBox.querySelector('[data-c="all"]');
@@ -2416,7 +2452,7 @@
                     ['Received', time]
                 ];
                 drFacts.innerHTML = factsList.map(function (f) {
-                    return '<div class="fact pk-fact"><small>' + f[0] + '</small><b>' + (f[1] || '—') + '</b></div>';
+                    return '<div class="fact pk-fact"><small>' + escapeHtml(f[0]) + '</small><b>' + escapeHtml(f[1] || '—') + '</b></div>';
                 }).join('');
             }
 
@@ -2429,10 +2465,13 @@
                 }
             }
 
-            if (drCall) drCall.href = 'tel:' + phone;
+            if (drCall) {
+                drCall.href = tr.getAttribute('data-tel') || ('tel:' + phone);
+            }
             if (drWa) {
-                var cleanPhone = phone.replace(/\D/g, '');
-                drWa.href = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent('Assalamu alaikum ' + name + ', office reply about your ' + pkg + ' inquiry.');
+                var cleanPhone = tr.getAttribute('data-msisdn') || '';
+                drWa.hidden = cleanPhone === '';
+                drWa.href = 'https://wa.me/' + cleanPhone + '?text=' + encodeURIComponent('Assalamu alaikum ' + name + ', office reply about your ' + (pkg ? pkg + ' ' : '') + 'inquiry.');
             }
             if (drMarkText) {
                 drMarkText.textContent = replied ? (i18n.markWaiting || 'Mark waiting') : (i18n.markReplied || 'Mark replied');
@@ -2497,7 +2536,11 @@
         document.querySelectorAll('.pk-templates .tpl').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (!activeRow) return;
-                var phone = (activeRow.getAttribute('data-wa') || activeRow.getAttribute('data-phone') || '').replace(/\D/g, '');
+                var phone = activeRow.getAttribute('data-msisdn') || '';
+                if (!phone) {
+                    toast(i18n.badNumber || 'This number cannot be opened in WhatsApp');
+                    return;
+                }
                 var name = activeRow.getAttribute('data-name') || '';
                 var tpl = btn.getAttribute('data-tpl') || btn.textContent.trim();
                 var msg = tpl.replace('{name}', name);
@@ -2584,7 +2627,7 @@
 
 
         function updateSlip() {
-            var rawAmt = rcAmt ? parseInt(rcAmt.value.replace(/\D/g, '') || '0', 10) : 0;
+            var rawAmt = rcAmt ? parseInt(pkDigits(rcAmt.value) || '0', 10) : 0;
             var newAmtStr = pkMoney(rawAmt, moneyCfg);
 
             if (sAmt) {
@@ -2636,7 +2679,7 @@
                 if (addAmt === 0) {
                     if (rcAmt) rcAmt.value = '';
                 } else {
-                    var cur = rcAmt ? parseInt(rcAmt.value.replace(/\D/g, '') || '0', 10) : 0;
+                    var cur = rcAmt ? parseInt(pkDigits(rcAmt.value) || '0', 10) : 0;
                     if (rcAmt) rcAmt.value = formatMoneySA(cur + addAmt);
                 }
                 updateSlip();
@@ -2670,7 +2713,7 @@
         // Strip commas before form submission
         form.addEventListener('submit', function () {
             if (rcAmt) {
-                rcAmt.value = rcAmt.value.replace(/\D/g, '');
+                rcAmt.value = pkDigits(rcAmt.value);
             }
         });
 
