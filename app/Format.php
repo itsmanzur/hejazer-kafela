@@ -56,6 +56,37 @@ final class Format
     }
 
     /**
+     * Bangla, Arabic and Persian digits written as 0-9.
+     */
+    public static function digits(string $text): string
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach (['০১২৩৪৫৬৭৮৯', '٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹'] as $set) {
+                foreach ((array) preg_split('//u', $set, -1, PREG_SPLIT_NO_EMPTY) as $i => $digit) {
+                    $map[(string) $digit] = (string) $i;
+                }
+            }
+        }
+
+        return strtr($text, $map);
+    }
+
+    /**
+     * A whole amount from what someone typed: "1,45,000", "১৪৫০০০" or "1,500.50" (the part after the decimal
+     * mark is dropped, as amounts are whole).
+     */
+    public static function amount(string $typed): int
+    {
+        $text = self::digits($typed);
+        $mark = Country::get('thousands_sep') === '.' ? ',' : '.';
+        $text = explode($mark, $text, 2)[0];
+
+        return absint(preg_replace('/\D+/', '', $text));
+    }
+
+    /**
      * Currency code for structured data and labels, for example BDT.
      */
     public static function currency(): string
@@ -92,7 +123,7 @@ final class Format
      */
     public static function normalize_msisdn(string $raw, string $default_cc = ''): string
     {
-        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        $digits = preg_replace('/\D+/', '', self::digits($raw)) ?? '';
         $cc = preg_replace('/\D+/', '', $default_cc !== '' ? $default_cc : self::default_country_code()) ?? '';
 
         if (str_starts_with($digits, '00')) {

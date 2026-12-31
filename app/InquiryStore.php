@@ -129,7 +129,7 @@ final class InquiryStore
             $limit = 5;
         }
 
-        $rate_key = 'pothik_inq_' . md5($ip);
+        $rate_key = 'pothik_inq_' . md5(Request::network($ip));
         $current_count = (int) get_transient($rate_key);
         if ($current_count >= $limit) {
             self::redirect_with_state('limit', $post, $package_id);
@@ -155,7 +155,7 @@ final class InquiryStore
         $package_title = '';
         if ($package_id !== '') {
             $found = PackageStore::find($package_id);
-            if (is_array($found)) {
+            if (is_array($found) && (($found['status'] ?? 'draft') === 'published' || Access::can('packages', 'view'))) {
                 $package_title = mb_substr(I18n::field($found, 'title'), 0, 120);
             }
         }
@@ -188,7 +188,8 @@ final class InquiryStore
         self::send_notification_email($inquiry_data);
 
         // Save submitted inquiry data for WhatsApp CTA button on success redirect
-        $token = wp_generate_password(16, false);
+        // Lower case, because read_state() reads it back with sanitize_key().
+        $token = strtolower(wp_generate_password(20, false));
         set_transient('pothik_sent_' . $token, [
             'name' => $inquiry_data['name'],
             'package_title' => $package_title,
@@ -334,7 +335,8 @@ final class InquiryStore
      */
     private static function redirect_with_state(string $result, array $post, string $package_id): void
     {
-        $token = wp_generate_password(16, false);
+        // Lower case, because read_state() reads it back with sanitize_key().
+        $token = strtolower(wp_generate_password(20, false));
         $saved = [
             'name' => isset($post['name']) ? sanitize_text_field((string) $post['name']) : '',
             'phone' => isset($post['phone']) ? sanitize_text_field((string) $post['phone']) : '',

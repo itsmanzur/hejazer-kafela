@@ -308,7 +308,7 @@ final class PackageStore
     public static function has_demo(): bool
     {
         foreach (self::all() as $row) {
-            if (!empty($row['demo']) || ($row['id'] ?? '') === 'sample') {
+            if (!empty($row['demo'])) {
                 return true;
             }
         }
@@ -321,7 +321,7 @@ final class PackageStore
         $rows = self::all();
         if (!self::has_demo()) {
             $sample = Country::localize_demo(self::defaults());
-            $sample['id'] = 'sample';
+            $sample['id'] = self::find('sample') === null ? 'sample' : self::fresh_id();
             $sample['demo'] = true;
             $sample['status'] = 'published';
             array_unshift($rows, $sample);
@@ -333,7 +333,7 @@ final class PackageStore
     {
         $rows = array_values(array_filter(
             self::all(),
-            static fn (array $row): bool => empty($row['demo']) && ($row['id'] ?? '') !== 'sample'
+            static fn (array $row): bool => empty($row['demo'])
         ));
         self::put($rows);
     }
@@ -373,6 +373,8 @@ final class PackageStore
 
         $merged = self::merge_language($current, self::from_post($post));
         $merged['id'] = $id;
+        // A sample the office has edited is theirs now, so "Remove demo" leaves it alone.
+        $merged['demo'] = false;
         $rows = self::all();
         foreach ($rows as $index => $row) {
             if (($row['id'] ?? '') === $id) {
@@ -578,14 +580,16 @@ final class PackageStore
     {
         $prose = [
             'agency', 'kicker', 'title', 'route', 'group_note',
-            'makkah_hotel', 'makkah_similar', 'makkah_stars',
-            'madinah_hotel', 'madinah_similar', 'madinah_stars',
+            'makkah_hotel', 'makkah_similar',
+            'madinah_hotel', 'madinah_similar',
             'food_note', 'docs', 'cancel', 'inclusions', 'exclusions', 'itinerary',
         ];
-        $neutral = ['phone', 'whatsapp', 'days', 'nights_makkah', 'nights_madinah', 'makkah_meters', 'madinah_meters', 'prices', 'status', 'departure', 'is_ramadan'];
+        $neutral = ['phone', 'whatsapp', 'days', 'nights_makkah', 'nights_madinah', 'makkah_meters', 'madinah_meters', 'makkah_stars', 'madinah_stars', 'prices', 'status', 'departure', 'is_ramadan'];
 
         if (I18n::lang() === 'bn') {
             $bn = is_array($current['bn'] ?? null) ? $current['bn'] : [];
+            // One star rating for both languages.
+            unset($bn['makkah_stars'], $bn['madinah_stars']);
             foreach ($prose as $key) {
                 if (in_array($key, ['inclusions', 'exclusions', 'itinerary'], true)) {
                     $submitted = (array) ($incoming[$key] ?? []);
@@ -616,9 +620,11 @@ final class PackageStore
         }
 
         $bn = is_array($current['bn'] ?? null) ? $current['bn'] : [];
+        unset($bn['makkah_stars'], $bn['madinah_stars']);
         $incoming['bn'] = $bn;
 
-        return $incoming;
+        // Keep values an add-on stored on the package.
+        return array_merge($current, $incoming);
     }
 
     /**
@@ -633,6 +639,8 @@ final class PackageStore
 
             return mb_substr($value, 0, $limit);
         };
+        $stars = static fn (string $key): string => in_array($text($key, 40), ['', '0'], true) ? '' : $text($key, 40);
+        $number = static fn (string $key): int => isset($post[$key]) ? absint(Format::digits((string) $post[$key])) : 0;
         $lines = static function (string $key) use ($post): array {
             $raw = isset($post[$key]) ? sanitize_textarea_field((string) $post[$key]) : '';
             $rows = preg_split('/\r\n|\r|\n/', $raw) ?: [];
@@ -649,7 +657,7 @@ final class PackageStore
 
         $prices = [];
         foreach (array_keys($base['prices']) as $key) {
-            $prices[$key] = isset($post['price_' . $key]) ? absint(preg_replace('/\D+/', '', (string) $post['price_' . $key])) : 0;
+            $prices[$key] = isset($post['price_' . $key]) ? Format::amount((string) $post['price_' . $key]) : 0;
         }
 
         $status = isset($post['status']) && in_array($post['status'], ['draft', 'published'], true)
@@ -669,19 +677,19 @@ final class PackageStore
             'whatsapp' => $text('whatsapp', 20),
             'kicker' => $text('kicker', 80),
             'title' => $text('title', 120),
-            'days' => isset($post['days']) ? absint($post['days']) : 0,
-            'nights_makkah' => isset($post['nights_makkah']) ? absint($post['nights_makkah']) : 0,
-            'nights_madinah' => isset($post['nights_madinah']) ? absint($post['nights_madinah']) : 0,
+            'days' => $number('days'),
+            'nights_makkah' => $number('nights_makkah'),
+            'nights_madinah' => $number('nights_madinah'),
             'route' => $text('route', 80),
             'group_note' => $text('group_note', 80),
             'makkah_hotel' => $text('makkah_hotel', 120),
             'makkah_similar' => $text('makkah_similar', 40),
-            'makkah_stars' => $text('makkah_stars', 40),
-            'makkah_meters' => isset($post['makkah_meters']) ? absint($post['makkah_meters']) : 0,
+            'makkah_stars' => $stars('makkah_stars'),
+            'makkah_meters' => $number('makkah_meters'),
             'madinah_hotel' => $text('madinah_hotel', 120),
             'madinah_similar' => $text('madinah_similar', 40),
-            'madinah_stars' => $text('madinah_stars', 40),
-            'madinah_meters' => isset($post['madinah_meters']) ? absint($post['madinah_meters']) : 0,
+            'madinah_stars' => $stars('madinah_stars'),
+            'madinah_meters' => $number('madinah_meters'),
             'prices' => $prices,
             'food_note' => $text('food_note', 160),
             'inclusions' => $lines('inclusions'),

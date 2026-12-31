@@ -274,7 +274,7 @@ final class ReceiptStore
 
         $after = [
             'name' => mb_substr(isset($_POST['name']) ? sanitize_text_field(wp_unslash((string) $_POST['name'])) : '', 0, 80),
-            'amount' => (string) absint(isset($_POST['amount']) ? (string) preg_replace('/\D+/', '', sanitize_text_field(wp_unslash((string) $_POST['amount']))) : 0),
+            'amount' => (string) Format::amount(isset($_POST['amount']) ? sanitize_text_field(wp_unslash((string) $_POST['amount'])) : ''),
             'channel' => $channel,
             'trx' => mb_substr(isset($_POST['trx']) ? sanitize_text_field(wp_unslash((string) $_POST['trx'])) : '', 0, 40),
             'date' => mb_substr(isset($_POST['date']) ? sanitize_text_field(wp_unslash((string) $_POST['date'])) : '', 0, 20),

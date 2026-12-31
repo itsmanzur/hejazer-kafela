@@ -98,6 +98,7 @@ final class Menu
                 'copy' => I18n::t('Copy'),
                 'undo' => I18n::t('Undo'),
                 'discard' => I18n::t('Discard'),
+                'badNumber' => I18n::t('This number cannot be opened in WhatsApp'),
                 'search' => I18n::t('Search...'),
                 'searching' => I18n::t('Searching...'),
                 'noResults' => I18n::t('No results found.'),

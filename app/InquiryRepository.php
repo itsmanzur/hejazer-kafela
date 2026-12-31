@@ -453,11 +453,7 @@ final class InquiryRepository
     {
         global $wpdb;
         $table = self::table_name();
-        $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, replied, status FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1",
-            $id,
-            $id
-        ));
+        $row = self::row($id);
         if (!$row) {
             return false;
         }
@@ -497,23 +493,38 @@ final class InquiryRepository
         if ($id === '') {
             return null;
         }
-        global $wpdb;
-        $table = self::table_name();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1", $id, $id), ARRAY_A);
+        $row = self::row($id);
 
-        return is_array($row) ? self::format_row($row) : null;
+        return $row !== null ? self::format_row($row) : null;
     }
 
     /**
-     * Set the replied flag. Fires pothik_inquiry_reply_toggled.
+     * The database row for a UUID or a numeric id. MySQL reads a text such as "5f3a..." as the number 5,
+     * so the id column is only compared with an all-digit value, and a UUID match always wins.
      */
-    public static function set_replied(string $id, bool $replied): bool
+    private static function row(string $id): ?object
+    {
+        if ($id === '') {
+            return null;
+        }
+        global $wpdb;
+        $table = self::table_name();
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE uuid = %s ORDER BY id ASC LIMIT 1", $id));
+        if (!is_object($row) && ctype_digit($id)) {
+            $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d", (int) $id));
+        }
+
+        return is_object($row) ? $row : null;
+    }
+
+    /**
+     * Set the replied flag. Fires pothik_inquiry_reply_toggled unless $announce is false.
+     */
+    public static function set_replied(string $id, bool $replied, bool $announce = true): bool
     {
         global $wpdb;
         $table = self::table_name();
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $row = $wpdb->get_row($wpdb->prepare("SELECT id, replied FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1", $id, $id));
+        $row = self::row($id);
         if (!$row) {
             return false;
         }
@@ -535,7 +546,9 @@ final class InquiryRepository
             return false;
         }
         self::clear_waiting_cache();
-        do_action('pothik_inquiry_reply_toggled', $id, $replied);
+        if ($announce) {
+            do_action('pothik_inquiry_reply_toggled', $id, $replied);
+        }
 
         return true;
     }
@@ -547,21 +560,16 @@ final class InquiryRepository
     {
         global $wpdb;
         $table = self::table_name();
-        $before = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1",
-            $id,
-            $id
-        ), ARRAY_A);
-        $result = $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$table} WHERE uuid = %s OR id = %s",
-            $id,
-            $id
-        ));
+        $before = self::row($id);
+        if ($before === null) {
+            return false;
+        }
+        $result = $wpdb->delete($table, ['id' => (int) $before->id], ['%d']);
 
         if ($result !== false && (int) $result > 0) {
             self::clear_waiting_cache();
             if ($announce) {
-                do_action('pothik_inquiry_deleted', $id, is_array($before) ? $before : []);
+                do_action('pothik_inquiry_deleted', $id, (array) $before);
             }
             return true;
         }
@@ -662,14 +670,7 @@ final class InquiryRepository
             wp_send_json_error(['message' => 'Missing ID'], 400);
         }
 
-        global $wpdb;
-        $table = self::table_name();
-        $row = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, name, replied FROM {$table} WHERE uuid = %s OR id = %s LIMIT 1",
-            $id,
-            $id
-        ));
-
+        $row = self::row($id);
         if (!$row) {
             wp_send_json_error(['message' => 'Inquiry not found'], 404);
         }
@@ -718,7 +719,9 @@ final class InquiryRepository
         if ($op === 'reply') {
             $changed = 0;
             foreach ($ids as $id) {
-                if (self::toggle_reply($id, false)) {
+                // "Mark replied" leaves the ones already replied to as they are.
+                $row = self::row($id);
+                if ($row !== null && (int) $row->replied !== 1 && self::set_replied($id, true, false)) {
                     $changed++;
                 }
             }
@@ -778,7 +781,7 @@ final class InquiryRepository
         if (!empty($ids)) {
             $placeholders = implode(',', array_fill(0, count($ids), '%s'));
             $params = array_merge($ids, $ids);
-            $results = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} WHERE uuid IN ($placeholders) OR id IN ($placeholders) ORDER BY created_gmt DESC", ...$params));
+            $results = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$table} WHERE uuid IN ($placeholders) OR CAST(id AS CHAR) IN ($placeholders) ORDER BY created_gmt DESC", ...$params));
         } else {
             $results = $wpdb->get_results("SELECT * FROM {$table} ORDER BY created_gmt DESC");
         }

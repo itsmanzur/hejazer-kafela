@@ -33,8 +33,8 @@ function pothik_clean_single_blog(): void
     // Delete all options starting with pothik_.
     $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE 'pothik_%'");
 
-    // Delete pothik_lang from user metadata.
-    $wpdb->query("DELETE FROM {$wpdb->usermeta} WHERE meta_key = 'pothik_lang'");
+    // Delete screen preferences from user metadata.
+    $wpdb->query("DELETE FROM {$wpdb->usermeta} WHERE meta_key IN ('pothik_lang', 'pothik_focus', 'pothik_side_mini', 'pothik_hide_setup')");
     $wpdb->query("DELETE FROM {$wpdb->usermeta} WHERE meta_key = 'pothik_pro_active_departure'");
 
     foreach (['pothik_departures', 'pothik_pilgrims', 'pothik_rooms', 'pothik_ledger'] as $pothik_table_name) {

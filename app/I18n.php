@@ -168,6 +168,8 @@ When a pilgrim submits an inquiry on your site, you will receive an alert like t
         'Quick WhatsApp replies' => 'দ্রুত হোয়াটসঅ্যাপ উত্তর',
         'Received' => 'প্রাপ্তি',
         'Recreate page' => 'পেজ পুনরায় তৈরি করুন',
+        'This number cannot be opened in WhatsApp' => 'এই নম্বরটি হোয়াটসঅ্যাপে খোলা যাচ্ছে না',
+        'Trip type' => 'যাত্রার ধরন',
         'Remove demo' => 'ডেমো সরান',
         'Remove logo' => 'লোগো সরান',
         'Reply rate' => 'উত্তরের হার',

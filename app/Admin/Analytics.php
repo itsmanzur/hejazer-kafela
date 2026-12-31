@@ -75,7 +75,7 @@ final class Analytics
         $children = 0;
         $infants = 0;
         $shares = [];
-        $trips = ['umrah' => 0, 'hajj' => 0];
+        $trips = ['group' => 0, 'private' => 0];
         $cities = [];
         $by_day = [];
 
@@ -93,7 +93,7 @@ final class Analytics
             $share_lbl = I18n::choice('share', $raw_share);
             $shares[$share_lbl] = ($shares[$share_lbl] ?? 0) + 1;
 
-            $raw_trip = (string) ($row['trip'] ?? 'umrah');
+            $raw_trip = I18n::canonical('trip', (string) ($row['trip'] ?? 'group'));
             $trips[$raw_trip] = ($trips[$raw_trip] ?? 0) + 1;
 
             $city = trim((string) ($row['city'] ?? ''));
@@ -278,15 +278,15 @@ final class Analytics
         echo '</div>'; // #cities
         echo '</div>'; // Card 2
 
-        // Card 3: Umrah vs Hajj + Semicircle gauge
+        // Card 3: trip type + Semicircle gauge
         $max_trip = max(1, max(array_values($trips) ?: [1]));
         $gauge_offset = round(251 * (1 - ($reply_rate / 100)));
-        echo '<div class="card pk-card chart-card"><div class="chart-head"><h3>' . esc_html(I18n::t('Umrah vs Hajj')) . '</h3></div>';
+        echo '<div class="card pk-card chart-card"><div class="chart-head"><h3>' . esc_html(I18n::t('Trip type')) . '</h3></div>';
         echo '<div class="hbars pk-hbars" id="types">';
-        foreach (['umrah' => 'Umrah', 'hajj' => 'Hajj'] as $trip_k => $trip_l) {
-            $t_cnt = (int) ($trips[$trip_k] ?? 0);
+        foreach ($trips as $trip_k => $t_cnt) {
+            $trip_k = (string) $trip_k;
             $pct = round(($t_cnt / $max_trip) * 100);
-            $tr_class = $trip_k === 'hajj' ? 'hbar-track hajj' : 'hbar-track';
+            $tr_class = $trip_k !== 'group' ? 'hbar-track hajj' : 'hbar-track';
             echo '<div class="hbar pk-hbar">';
             echo '<span>' . esc_html(I18n::choice('trip', $trip_k)) . '</span>';
             echo '<span class="' . esc_attr($tr_class) . '"><i style="width:' . esc_attr((string) $pct) . '%"></i></span>';

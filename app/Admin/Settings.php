@@ -38,8 +38,8 @@ final class Settings
         $defaults = [
             'agency' => 'Hejazer Kafela',
             'agency_bn' => 'হেজাজের কাফেলা',
-            'phone' => \Pothik\Country::is_bd() ? '01711-000000' : '',
-            'whatsapp' => \Pothik\Country::is_bd() ? '8801711000000' : '',
+            'phone' => '',
+            'whatsapp' => '',
             'license' => '',
             'membership' => '',
             'logo_id' => 0,
@@ -63,7 +63,17 @@ final class Settings
             return $defaults;
         }
 
-        return array_merge($defaults, $saved);
+        $all = array_merge($defaults, $saved);
+        // Older versions filled these in as an example, and saving the form stored them. They are nobody's
+        // office, so visitors must not be sent there.
+        if ($all['phone'] === '01711-000000') {
+            $all['phone'] = '';
+        }
+        if ($all['whatsapp'] === '8801711000000') {
+            $all['whatsapp'] = '';
+        }
+
+        return $all;
     }
 
     /**

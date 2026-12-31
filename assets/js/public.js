@@ -83,7 +83,8 @@ window.pothikMoney = (function () {
             var people = Math.max(1, count(adults));
             var price = parseInt(prices[share], 10) || 0;
             var label = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : share;
-            line.textContent = people + ' ' + (root.getAttribute('data-adults-word') || '') + ' · ' + label + ' · ' + money(price * people);
+            line.textContent = people + ' ' + (root.getAttribute('data-adults-word') || '') + ' · ' + label + ' · '
+                + (price > 0 ? money(price * people) : ((window.pothikPublic && window.pothikPublic.i18n && window.pothikPublic.i18n.contact) || 'Contact the office'));
         }
         if (!extra) {
             return;
