@@ -303,14 +303,60 @@ final class ReceiptStore
         check_admin_referer('pothik_delete_receipt');
 
         $id = isset($_POST['receipt_id']) ? absint(wp_unslash($_POST['receipt_id'])) : 0;
-        $before = $id > 0 ? self::find($id) : null;
-        if ($before !== null) {
-            global $wpdb;
-            $wpdb->delete(self::table_name(), ['id' => $id], ['%d']);
-            do_action('pothik_receipt_deleted', $id, $before);
-        }
+        $done = $id > 0 && self::delete($id);
 
-        wp_safe_redirect(Admin\View::url('pothik-receipt', ['deleted' => 1]));
+        wp_safe_redirect(Admin\View::url('pothik-receipt', $done ? ['trashed' => 1] : []));
         exit;
+    }
+
+    /**
+     * Move a receipt to the trash. A demo receipt is not kept.
+     */
+    public static function delete(int $id): bool
+    {
+        $before = self::find($id);
+        if ($before === null) {
+            return false;
+        }
+        if (!$before['demo'] && !Trash::put('receipt', (string) $id, (string) $before['name'], $before)) {
+            return false;
+        }
+        global $wpdb;
+        if (!$wpdb->delete(self::table_name(), ['id' => $id], ['%d'])) {
+            return false;
+        }
+        do_action('pothik_receipt_deleted', $id, $before);
+
+        return true;
+    }
+
+    /**
+     * Put a deleted receipt back under its old number. Trash calls this.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function restore(array $row): bool
+    {
+        $id = absint($row['id'] ?? 0);
+        if ($id < 1 || self::find($id) !== null) {
+            return false;
+        }
+        global $wpdb;
+
+        return (bool) $wpdb->insert(
+            self::table_name(),
+            [
+                'id' => $id,
+                'created_gmt' => (string) ($row['created_gmt'] ?? gmdate('Y-m-d H:i:s')),
+                'name' => (string) ($row['name'] ?? ''),
+                'amount' => absint($row['amount'] ?? 0),
+                'channel' => (string) ($row['channel'] ?? 'cash'),
+                'trx' => (string) ($row['trx'] ?? ''),
+                'pay_date' => (string) ($row['date'] ?? ''),
+                'note' => (string) ($row['note'] ?? ''),
+                'demo' => 0,
+            ],
+            ['%d', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d']
+        );
     }
 }

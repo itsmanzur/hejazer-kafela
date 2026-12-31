@@ -209,10 +209,8 @@ final class InquiryStore
         }
         check_admin_referer('pothik_delete_inquiry');
         $id = isset($_POST['id']) ? sanitize_text_field(wp_unslash((string) $_POST['id'])) : '';
-        if ($id !== '') {
-            InquiryRepository::delete_by_id($id);
-        }
-        wp_safe_redirect(Admin\View::url('pothik-inquiries', ['updated' => 1]));
+        $done = $id !== '' && InquiryRepository::delete_by_id($id);
+        wp_safe_redirect(Admin\View::url('pothik-inquiries', $done ? ['trashed' => 1] : []));
         exit;
     }
 

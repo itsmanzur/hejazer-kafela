@@ -1729,7 +1729,22 @@
                                 updateCounts();
                                 filterCards();
                             }, 300);
-                            toast(i18n.packageDeleted || 'Package deleted');
+                            toast(i18n.packageDeleted || 'Moved to the trash.', function () {
+                                var back = new FormData();
+                                back.append('action', 'pothik_undo_delete');
+                                back.append('nonce', config.nonce);
+                                back.append('package_id', id);
+                                fetch(config.ajax, { method: 'POST', body: back })
+                                    .then(function (res) { return res.json(); })
+                                    .then(function (json) {
+                                        if (json && json.success) {
+                                            window.location.reload();
+                                        } else {
+                                            toast(i18n.restoreFailed || 'This could not be restored.');
+                                        }
+                                    })
+                                    .catch(function () { toast('Network error'); });
+                            });
                         } else {
                             toast('Could not delete package');
                         }

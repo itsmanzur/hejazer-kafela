@@ -435,16 +435,21 @@ final class Screens
         if (!Access::can('packages', 'view')) {
             Access::deny();
         }
+        if (TrashScreen::wanted()) {
+            TrashScreen::render('package');
+            return;
+        }
         $id = sanitize_key(View::arg('package'));
         if ($id !== '') {
             $package = PackageStore::find($id);
+            $unsaved = $package !== null && View::arg('conflict') !== '' ? PackageStore::unsaved($id) : null;
             if ($package === null) {
                 Chrome::open('Packages', 'Each package keeps its own days, hotels and prices.');
                 echo '<p class="pk-empty">' . esc_html(I18n::t('Package not found.')) . '</p>';
                 Chrome::close();
                 return;
             }
-            self::package_form($package);
+            self::package_form($unsaved ?? $package, $unsaved !== null);
             return;
         }
 
@@ -486,6 +491,7 @@ final class Screens
         echo '<button class="chip pk-chip" type="button" data-f="draft">' . esc_html(I18n::t('Draft')) . ' <b>' . esc_html($draft_count) . '</b></button>';
         echo '</div>';
         echo '<span class="spacer"></span>';
+        echo wp_kses(TrashScreen::link('package'), UI::allowed_html());
         echo '</div>'; // .toolbar
 
         // Grid
@@ -674,7 +680,7 @@ final class Screens
     /**
      * @param array<string, mixed> $package
      */
-    private static function package_form(array $package): void
+    private static function package_form(array $package, bool $conflict = false): void
     {
         $id = (string) ($package['id'] ?? '');
         $is_bn = I18n::is_bn();
@@ -759,6 +765,11 @@ final class Screens
         Chrome::saved();
 
         echo '<section class="screen" data-screen="editor">';
+        if ($conflict) {
+            echo '<div class="notice notice-warning inline pk-conflict"><p><b>' . esc_html(I18n::t('Your changes are not saved yet.')) . '</b> ';
+            echo esc_html(I18n::t('Someone saved this package while you were editing it. The form shows what you typed. Press Save to replace their version with yours.')) . ' ';
+            echo '<a href="' . esc_url(View::url('pothik-package', ['package' => $id])) . '">' . esc_html(I18n::t('Open the saved version')) . '</a></p></div>';
+        }
 
         // 1. Page head
         echo '<div class="page-head pk-page-head mb-18">';
@@ -794,6 +805,7 @@ final class Screens
         echo '<form id="edForm" class="pk-form pk-package-form" method="post" action="' . esc_url(admin_url('admin-post.php')) . '" data-pk-dirty>';
         echo '<input type="hidden" name="action" value="pothik_save_package">';
         echo '<input type="hidden" name="package_id" value="' . esc_attr($id) . '">';
+        echo '<input type="hidden" name="rev" value="' . esc_attr((string) ($package['rev'] ?? 0)) . '">';
         echo '<input type="hidden" name="status" id="statusInput" value="' . esc_attr($current_status) . '">';
         wp_nonce_field('pothik_save_package');
 
@@ -933,6 +945,10 @@ final class Screens
         if (!Access::can('inquiries', 'view')) {
             Access::deny();
         }
+        if (TrashScreen::wanted()) {
+            TrashScreen::render('inquiry');
+            return;
+        }
         $page = max(1, absint(View::arg('paged')));
         $status = sanitize_key(View::arg('status'));
         $search = View::arg('s');
@@ -973,6 +989,7 @@ final class Screens
             echo '<option value="' . esc_attr($sh) . '"' . selected($share, $sh, false) . '>' . esc_html(I18n::choice('share', $sh)) . '</option>';
         }
         echo '</select>';
+        echo wp_kses(TrashScreen::link('inquiry'), UI::allowed_html());
         echo '</div>'; // .toolbar
 
         // Sticky Bulk Actions Bar
@@ -1308,7 +1325,7 @@ final class Screens
 
         echo '<div class="card pk-card card-pad pk-card-pad pk-receipt-history">';
         echo '<div class="card-head pk-card-head"><h3>' . esc_html(I18n::t('All receipts')) . '</h3>';
-        echo '<a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => 'new'])) . '">' . esc_html(I18n::t('New receipt')) . '</a></div>';
+        echo '<a class="btn pk-btn btn-ghost pk-btn-ghost btn-sm" href="' . esc_url(View::url('pothik-receipt', ['receipt' => 'new'])) . '">' . esc_html(I18n::t('New receipt')) . '</a>' . wp_kses(TrashScreen::link('receipt'), UI::allowed_html()) . '</div>';
         if ($rows === []) {
             echo '<p class="sub pk-sub">' . esc_html(I18n::t('No receipts yet. Save the one above to start the list.')) . '</p>';
             echo '</div>';
@@ -1354,6 +1371,10 @@ final class Screens
     {
         if (!Access::can('receipt', 'view')) {
             Access::deny();
+        }
+        if (TrashScreen::wanted()) {
+            TrashScreen::render('receipt');
+            return;
         }
         $wanted = View::arg('receipt');
         if ($wanted === 'new') {

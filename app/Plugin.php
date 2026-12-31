@@ -44,6 +44,10 @@ final class Plugin
         add_action('admin_post_pothik_publish_page', [self::class, 'handle_publish_page']);
         add_action('admin_post_pothik_recreate_page', [self::class, 'handle_recreate_page']);
         add_action('admin_post_pothik_choose_page', [self::class, 'handle_choose_page']);
+        add_action('admin_post_pothik_trash', [Trash::class, 'handle']);
+        add_action('wp_ajax_pothik_undo_delete', [Trash::class, 'ajax_undo']);
+        add_action('admin_post_pothik_export_backup', [Backup::class, 'handle_export']);
+        add_action('admin_post_pothik_import_backup', [Backup::class, 'handle_import']);
         add_action('admin_post_pothik_save_settings', [Settings::class, 'handle_save']);
         add_action('admin_init', [Settings::class, 'register_settings']);
         add_action('wp_ajax_pothik_search_inquiries', [InquiryRepository::class, 'ajax_search']);
@@ -73,6 +77,7 @@ final class Plugin
         add_action('rest_after_insert_page', [PackagePage::class, 'adopt']);
         Blocks\Blocks::register();
         Referral::register();
+        Privacy::register();
         add_filter('template_include', [PackagePage::class, 'template'], 1000);
     }
 
@@ -94,6 +99,11 @@ final class Plugin
         }
 
         update_option('pothik_welcome', 1, false);
+    }
+
+    public static function deactivate(): void
+    {
+        wp_clear_scheduled_hook(Privacy::CRON);
     }
 
     public static function create_page(string $status = 'publish'): int

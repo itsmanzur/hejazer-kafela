@@ -30,6 +30,10 @@ function pothik_clean_single_blog(): void
     $pothik_receipts_table = $wpdb->prefix . 'pothik_receipts';
     $wpdb->query("DROP TABLE IF EXISTS `{$pothik_receipts_table}`");
 
+    $pothik_trash_table = $wpdb->prefix . 'pothik_trash';
+    $wpdb->query("DROP TABLE IF EXISTS `{$pothik_trash_table}`");
+    wp_clear_scheduled_hook('pothik_daily');
+
     // Delete all options starting with pothik_.
     $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE 'pothik_%'");
 

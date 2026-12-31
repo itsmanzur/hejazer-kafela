@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 
 final class InquiryRepository
 {
-    public const DB_VERSION = '1.3.0';
+    public const DB_VERSION = '1.4.0';
 
     public static function table_name(): string
     {
@@ -81,6 +81,7 @@ final class InquiryRepository
         if (version_compare((string) $current_version, self::DB_VERSION, '<')) {
             self::init_table();
             self::migrate_legacy();
+            Trash::init_table();
             ReceiptStore::init_table();
             ReceiptStore::migrate_legacy();
             update_option('pothik_db_version', self::DB_VERSION, false);
@@ -554,16 +555,65 @@ final class InquiryRepository
     }
 
     /**
-     * Delete an inquiry by UUID or ID.
+     * Move an inquiry to the trash, by UUID or ID. A demo inquiry is not kept.
      */
     public static function delete_by_id(string $id, bool $announce = true): bool
     {
-        global $wpdb;
-        $table = self::table_name();
         $before = self::row($id);
         if ($before === null) {
             return false;
         }
+        if ((int) $before->demo !== 1 && !Trash::put('inquiry', (string) ($before->uuid !== '' ? $before->uuid : $before->id), (string) $before->name, (array) $before)) {
+            return false;
+        }
+
+        return self::remove($id, $before, $announce);
+    }
+
+    /**
+     * Delete an inquiry for good, without keeping a copy in the trash.
+     */
+    public static function erase(string $id): bool
+    {
+        $before = self::row($id);
+        if ($before === null) {
+            return false;
+        }
+
+        return self::remove($id, $before, true);
+    }
+
+    /**
+     * Put a deleted inquiry back with its old number and date. Trash calls this.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function restore(array $row): bool
+    {
+        global $wpdb;
+        $formats = [
+            'id' => '%d', 'uuid' => '%s', 'created_gmt' => '%s', 'name' => '%s', 'phone' => '%s', 'whatsapp' => '%s',
+            'city' => '%s', 'share' => '%s', 'adults' => '%d', 'children' => '%d', 'infants' => '%d', 'trip' => '%s',
+            'note' => '%s', 'package_id' => '%s', 'package_title' => '%s', 'status' => '%s', 'replied' => '%d',
+            'demo' => '%d', 'ref' => '%s',
+        ];
+        $data = array_intersect_key($row, $formats);
+        $id = absint($data['id'] ?? 0);
+        $uuid = (string) ($data['uuid'] ?? '');
+        if ($id < 1 || ($uuid !== '' && self::row($uuid) !== null)) {
+            return false;
+        }
+        $data = array_merge(array_intersect_key($formats, $data), $data);
+        $done = (bool) $wpdb->insert(self::table_name(), $data, array_values(array_intersect_key($formats, $data)));
+        self::clear_waiting_cache();
+
+        return $done;
+    }
+
+    private static function remove(string $id, object $before, bool $announce): bool
+    {
+        global $wpdb;
+        $table = self::table_name();
         $result = $wpdb->delete($table, ['id' => (int) $before->id], ['%d']);
 
         if ($result !== false && (int) $result > 0) {
@@ -744,7 +794,7 @@ final class InquiryRepository
             if ($changed > 0) {
                 do_action('pothik_inquiries_bulk', 'delete', $changed);
             }
-            wp_safe_redirect(Admin\View::url('pothik-inquiries', ['updated' => 'deleted']));
+            wp_safe_redirect(Admin\View::url('pothik-inquiries', ['trashed' => 1]));
             exit;
         }
 
@@ -785,7 +835,16 @@ final class InquiryRepository
         } else {
             $results = $wpdb->get_results("SELECT * FROM {$table} ORDER BY created_gmt DESC");
         }
-        $rows = is_array($results) ? $results : [];
+        self::send_csv(is_array($results) ? $results : []);
+    }
+
+    /**
+     * Send these inquiry rows as a file and stop. Callers have checked the nonce and the access.
+     *
+     * @param array<int, object> $rows
+     */
+    public static function send_csv(array $rows): void
+    {
         do_action('pothik_inquiries_exported', count($rows));
 
         $filename = 'pothik-inquiries-' . gmdate('Y-m-d') . '.csv';

@@ -55,6 +55,7 @@ final class Settings
             'channels' => '',
             'city' => '',
             'rate_limit' => 5,
+            'keep_months' => 0,
             'delete_on_uninstall' => false,
         ];
 
@@ -145,6 +146,10 @@ final class Settings
         // Rate limit
         $limit = isset($input['rate_limit']) ? absint($input['rate_limit']) : 5;
         $clean['rate_limit'] = ($limit > 0 && $limit <= 100) ? $limit : 5;
+
+        // How long inquiries are kept, in months. 0 keeps them.
+        $keep = isset($input['keep_months']) ? absint($input['keep_months']) : 0;
+        $clean['keep_months'] = in_array($keep, \Pothik\Privacy::KEEP_MONTHS, true) ? $keep : 0;
 
         // Delete on uninstall
         $clean['delete_on_uninstall'] = !empty($input['delete_on_uninstall']);
@@ -274,6 +279,17 @@ final class Settings
         echo '</div>';
         echo '</div>'; // card demo
 
+        echo '<div class="card pk-card">';
+        echo '<div class="set-row pk-set-row">';
+        echo '<div><b>' . esc_html(I18n::t('Delete old inquiries')) . '</b><span class="sub">' . esc_html(I18n::t('Checked once a day. Old inquiries are deleted for good and do not go to the trash.')) . '</span></div>';
+        echo '<select name="keep_months" class="pk-pkg-select" aria-label="' . esc_attr(I18n::t('Delete old inquiries')) . '">';
+        foreach (\Pothik\Privacy::KEEP_MONTHS as $months) {
+            echo '<option value="' . esc_attr((string) $months) . '"' . selected((int) $settings['keep_months'], $months, false) . '>' . esc_html($months === 0 ? I18n::t('Never') : sprintf(I18n::t('After %d months'), $months)) . '</option>';
+        }
+        echo '</select>';
+        echo '</div>';
+        echo '</div>'; // card keep
+
         echo '<div class="card pk-card danger-card pk-danger-card">';
         echo '<div class="set-row pk-set-row">';
         echo '<div><b>' . esc_html(I18n::t('Delete everything on uninstall')) . '</b><span class="sub">' . esc_html(I18n::t('Inquiries, packages, receipt and settings are removed for good when the plugin is deleted.')) . '</span></div>';
@@ -292,6 +308,8 @@ final class Settings
         echo '</div>';
 
         echo '</form>'; // #stForm
+
+        self::render_data_tools();
 
         // Pane 3: Public Page Setup (Outside #stForm to allow recreate form submit)
         echo '<div class="st-pane pk-st-pane" data-pane="page" hidden>';
@@ -376,6 +394,57 @@ final class Settings
         echo '</section>'; // .screen
 
         Chrome::close();
+    }
+
+    /**
+     * Backup and personal data. Second part of the Data pane, outside the settings form because each has its own form.
+     */
+    private static function render_data_tools(): void
+    {
+        if (!\Pothik\Access::can('settings', 'edit')) {
+            return;
+        }
+        $post_url = admin_url('admin-post.php');
+        echo '<div class="st-pane pk-st-pane pk-data-tools" data-pane="data" hidden>';
+
+        if (\Pothik\Access::can('packages', 'edit')) {
+            echo '<div class="card pk-card">';
+            echo '<div class="set-row pk-set-row">';
+            echo '<div><b>' . esc_html(I18n::t('Download a backup')) . '</b><span class="sub">' . esc_html(I18n::t('All packages and settings in one file. Inquiries, receipts and pictures are not in it.')) . '</span></div>';
+            echo '<form method="post" action="' . esc_url($post_url) . '">';
+            wp_nonce_field('pothik_backup');
+            echo '<input type="hidden" name="action" value="pothik_export_backup">';
+            echo '<button type="submit" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm"><svg class="i sm"><use href="#i-down"/></svg>' . esc_html(I18n::t('Download')) . '</button>';
+            echo '</form></div>';
+
+            echo '<div class="set-row pk-set-row">';
+            echo '<div><b>' . esc_html(I18n::t('Bring in a backup')) . '</b><span class="sub">' . esc_html(I18n::t('Adds the packages this site does not have. Packages already here are not changed.')) . '</span></div>';
+            echo '<form class="pk-tool-form" method="post" enctype="multipart/form-data" action="' . esc_url($post_url) . '">';
+            wp_nonce_field('pothik_backup');
+            echo '<input type="hidden" name="action" value="pothik_import_backup">';
+            echo '<input type="file" name="backup" accept=".json,application/json" required aria-label="' . esc_attr(I18n::t('Backup file')) . '">';
+            echo '<label class="pk-tool-check"><input type="checkbox" name="with_settings" value="1"> ' . esc_html(I18n::t('Replace the settings too')) . '</label>';
+            echo '<button type="submit" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm"><svg class="i sm"><use href="#i-upload"/></svg>' . esc_html(I18n::t('Bring in')) . '</button>';
+            echo '</form></div>';
+            echo '</div>';
+        }
+
+        if (\Pothik\Access::can('inquiries', 'edit')) {
+            echo '<div class="card pk-card">';
+            echo '<div class="set-row pk-set-row">';
+            echo '<div><b>' . esc_html(I18n::t('One person\'s data')) . '</b><span class="sub">' . esc_html(I18n::t('When someone asks what you keep about them, or asks you to delete it. Finds their inquiries by phone number, also in the trash. Receipts hold no phone number.')) . '</span></div>';
+            echo '<form class="pk-tool-form" method="post" action="' . esc_url($post_url) . '">';
+            wp_nonce_field('pothik_person_data');
+            echo '<input type="hidden" name="action" value="pothik_person_data">';
+            echo '<input type="tel" name="phone" class="input" required placeholder="' . esc_attr(I18n::t('Full phone number')) . '" aria-label="' . esc_attr(I18n::t('Full phone number')) . '">';
+            echo '<span class="pk-tool-actions">';
+            echo '<button type="submit" name="op" value="export" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm">' . esc_html(I18n::t('Download')) . '</button>';
+            echo '<button type="submit" name="op" value="erase" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm btn-clay" data-pk-confirm="' . esc_attr(I18n::t('Delete every inquiry of this number for good? It cannot be brought back.')) . '">' . esc_html(I18n::t('Delete')) . '</button>';
+            echo '</span></form></div>';
+            echo '</div>';
+        }
+
+        echo '</div>';
     }
 
     /**
