@@ -186,6 +186,9 @@ final class Catalog
         $low_price = null;
         $near = null;
         foreach ($packages as $package) {
+            if (self::is_past($package)) {
+                continue;
+            }
             $prices = is_array($package['prices'] ?? null) ? $package['prices'] : [];
             $quad = (int) ($prices['quad'] ?? 0);
             if ($quad > 0 && ($low_price === null || $quad < $low_price)) {
@@ -199,6 +202,9 @@ final class Catalog
 
         $badges = [];
         foreach ($packages as $package) {
+            if (self::is_past($package)) {
+                continue;
+            }
             $id = (string) ($package['id'] ?? '');
             $prices = is_array($package['prices'] ?? null) ? $package['prices'] : [];
             $quad = (int) ($prices['quad'] ?? 0);
@@ -424,11 +430,64 @@ final class Catalog
         if ($ramadan) {
             $chips[] = ['value' => 'ramadan', 'label' => I18n::t('Ramadan')];
         }
+        $types = array_unique(array_column($packages, 'type'));
+        if (count($types) > 1) {
+            $chips[] = ['value' => 'umrah', 'label' => I18n::t('Umrah')];
+            $chips[] = ['value' => 'hajj', 'label' => I18n::t('Hajj')];
+        }
         if (count($chips) < 2) {
             return [];
         }
 
         return $chips;
+    }
+
+    /**
+     * Whether the departure month is over. A package without a month never is.
+     *
+     * @param array<string, mixed> $package
+     */
+    public static function is_past(array $package): bool
+    {
+        $departure = (string) ($package['departure'] ?? '');
+
+        return $departure !== '' && $departure < (string) wp_date('Y-m', null, Country::timezone());
+    }
+
+    /**
+     * Packages whose month is over go last, or away when the office chose so in Settings.
+     *
+     * @param array<int, array<string, mixed>> $packages
+     * @return array<int, array<string, mixed>>
+     */
+    public static function by_date(array $packages): array
+    {
+        $past = array_filter($packages, [self::class, 'is_past']);
+        $open = array_values(array_diff_key($packages, $past));
+        if (!empty(\Pothik\Admin\Settings::get_all()['hide_past'])) {
+            return $open;
+        }
+
+        return array_merge($open, array_values($past));
+    }
+
+    /**
+     * Questions and answers, typed as blocks with an empty line between them: the first line is the question.
+     *
+     * @param array<string, mixed> $package
+     * @return array<int, array{question: string, answer: string}>
+     */
+    public static function questions(array $package): array
+    {
+        $list = [];
+        foreach (preg_split('/\R\s*\R/u', trim(I18n::field($package, 'faq'))) ?: [] as $block) {
+            $lines = preg_split('/\R/u', trim($block), 2) ?: [];
+            if (count($lines) === 2 && trim($lines[1]) !== '') {
+                $list[] = ['question' => trim($lines[0]), 'answer' => trim($lines[1])];
+            }
+        }
+
+        return $list;
     }
 
     /**

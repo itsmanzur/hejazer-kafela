@@ -115,10 +115,13 @@ final class Blocks
     {
         return [
             'title' => Markup::tr('Package name and facts', 'প্যাকেজের নাম আর মূল তথ্য'),
+            'cover' => Markup::tr('Package cover picture', 'প্যাকেজের কভার ছবি'),
             'hotels' => Markup::tr('Package hotels', 'প্যাকেজের হোটেল'),
+            'flight' => Markup::tr('Package flight', 'প্যাকেজের ফ্লাইট'),
             'prices' => Markup::tr('Package prices', 'প্যাকেজের দাম'),
             'days' => Markup::tr('Package day by day', 'প্যাকেজের প্রতিদিনের সূচি'),
             'included' => Markup::tr('What the package includes', 'প্যাকেজে যা যা আছে'),
+            'faq' => Markup::tr('Package questions and answers', 'প্যাকেজের প্রশ্নোত্তর'),
             'inquiry' => Markup::tr('Package inquiry form', 'প্যাকেজের ইনকোয়ারি ফর্ম'),
             'terms' => Markup::tr('Package payment rules', 'প্যাকেজের টাকা আর বাতিলের নিয়ম'),
         ];

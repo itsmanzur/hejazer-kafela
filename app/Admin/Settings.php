@@ -56,6 +56,7 @@ final class Settings
             'city' => '',
             'rate_limit' => 5,
             'keep_months' => 0,
+            'hide_past' => 0,
             'delete_on_uninstall' => false,
         ];
 
@@ -146,6 +147,8 @@ final class Settings
         // Rate limit
         $limit = isset($input['rate_limit']) ? absint($input['rate_limit']) : 5;
         $clean['rate_limit'] = ($limit > 0 && $limit <= 100) ? $limit : 5;
+
+        $clean['hide_past'] = !empty($input['hide_past']) ? 1 : 0;
 
         // How long inquiries are kept, in months. 0 keeps them.
         $keep = isset($input['keep_months']) ? absint($input['keep_months']) : 0;
@@ -286,6 +289,13 @@ final class Settings
         foreach (\Pothik\Privacy::KEEP_MONTHS as $months) {
             echo '<option value="' . esc_attr((string) $months) . '"' . selected((int) $settings['keep_months'], $months, false) . '>' . esc_html($months === 0 ? I18n::t('Never') : sprintf(I18n::t('After %d months'), $months)) . '</option>';
         }
+        echo '</select>';
+        echo '</div>';
+        echo '<div class="set-row pk-set-row">';
+        echo '<div><b>' . esc_html(I18n::t('Packages whose month is over')) . '</b><span class="sub">' . esc_html(I18n::t('On the packages page. The package link itself keeps working.')) . '</span></div>';
+        echo '<select name="hide_past" class="pk-pkg-select" aria-label="' . esc_attr(I18n::t('Packages whose month is over')) . '">';
+        echo '<option value="0"' . selected(empty($settings['hide_past']), true, false) . '>' . esc_html(I18n::t('Show last, marked "Departed"')) . '</option>';
+        echo '<option value="1"' . selected(empty($settings['hide_past']), false, false) . '>' . esc_html(I18n::t('Hide')) . '</option>';
         echo '</select>';
         echo '</div>';
         echo '</div>'; // card keep

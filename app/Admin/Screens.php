@@ -680,6 +680,26 @@ final class Screens
     /**
      * @param array<string, mixed> $package
      */
+    /**
+     * Pictures from the media library. The hidden field holds their ids.
+     *
+     * @param array<int, int> $ids
+     */
+    private static function photo_field(string $name, array $ids, string $label, bool $many): void
+    {
+        echo '<div class="field pk-field mt-14 pk-photo-field" data-pk-photos="' . ($many ? 'many' : 'one') . '"><span>' . esc_html(I18n::t($label)) . '</span>';
+        echo '<input type="hidden" name="' . esc_attr($name) . '" value="' . esc_attr(implode(',', $ids)) . '">';
+        echo '<div class="pk-photo-list">';
+        foreach ($ids as $id) {
+            echo '<span data-id="' . esc_attr((string) $id) . '"><img src="' . esc_url((string) wp_get_attachment_image_url($id, 'thumbnail')) . '" alt=""><button type="button" aria-label="' . esc_attr(I18n::t('Remove')) . '">×</button></span>';
+        }
+        echo '</div>';
+        if (current_user_can('upload_files')) {
+            echo '<button type="button" class="btn pk-btn pk-btn-ghost btn-ghost btn-sm" data-pk-photo-add>' . esc_html(I18n::t($many ? 'Choose pictures' : 'Choose a picture')) . '</button>';
+        }
+        echo '</div>';
+    }
+
     private static function package_form(array $package, bool $conflict = false): void
     {
         $id = (string) ($package['id'] ?? '');
@@ -784,6 +804,7 @@ final class Screens
         echo '</div>';
         if ($public_url !== '') {
             echo '<a class="btn pk-btn pk-btn-ghost btn-ghost" href="' . esc_url($public_url) . '" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-eye"/></svg>' . esc_html(I18n::t('Preview')) . '</a>';
+            echo '<a class="btn pk-btn pk-btn-ghost btn-ghost" href="' . esc_url(add_query_arg('flyer', '1', $public_url)) . '" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-print"/></svg>' . esc_html(I18n::t('Flyer')) . '</a>';
         }
         echo '</div>'; // actions
         echo '</div>'; // .page-head
@@ -836,7 +857,28 @@ final class Screens
         echo '<label class="field pk-field mt-14"><span>' . esc_html(I18n::t('Group note')) . '</span><input name="group_note" value="' . esc_attr($group_note) . '" placeholder="' . esc_attr($text_ph('group_note')) . '"></label>';
         $departure = (string) ($package['departure'] ?? '');
         echo '<label class="field pk-field mt-14"><span>' . esc_html(I18n::t('Departure month')) . '</span><input type="month" name="departure" value="' . esc_attr($departure) . '"><em class="sub">' . esc_html(I18n::t('Shown as a filter on the All packages page')) . '</em></label>';
+        echo '<label class="field pk-field mt-14"><span>' . esc_html(I18n::t('Kind of package')) . '</span><select name="type">';
+        foreach (['umrah' => 'Umrah', 'hajj' => 'Hajj'] as $type => $type_label) {
+            echo '<option value="' . esc_attr($type) . '"' . selected($package['type'] ?? 'umrah', $type, false) . '>' . esc_html(I18n::t($type_label)) . '</option>';
+        }
+        echo '</select></label>';
         echo '<label class="field pk-field mt-14"><span>' . esc_html(I18n::t('Ramadan')) . '</span><input type="checkbox" name="is_ramadan" value="1"' . checked(!empty($package['is_ramadan']), true, false) . '> ' . esc_html(I18n::t('Ramadan departure')) . '</label>';
+        self::photo_field('cover_id', PackagePage::photos($package, 'cover_id'), 'Cover picture', false);
+        $slug = (string) ($package['slug'] ?? '');
+        if (PackagePage::own_addresses()) {
+            echo '<label class="field pk-field mt-14"><span>' . esc_html(I18n::t('Web address')) . '</span><input name="slug" value="' . esc_attr($slug) . '" maxlength="60" placeholder="' . esc_attr($id) . '"><em class="sub">' . esc_html(rawurldecode(trailingslashit(PackagePage::url()))) . '… ' . esc_html(I18n::t('English letters, digits and hyphens. Empty makes it from the English name. Old links keep working.')) . '</em></label>';
+        } else {
+            echo '<input type="hidden" name="slug" value="' . esc_attr($slug) . '">';
+        }
+        echo '<div class="fgrid pk-fgrid three mt-14">';
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Airline')) . '</span><input name="airline" value="' . esc_attr($text_val('airline')) . '" placeholder="' . esc_attr($text_ph('airline')) . '"></label>';
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Flight')) . '</span><select name="flight_type">';
+        foreach (['' => '—', 'direct' => I18n::t('Direct flight'), 'transit' => I18n::t('With transit')] as $flight => $flight_label) {
+            echo '<option value="' . esc_attr($flight) . '"' . selected($package['flight_type'] ?? '', $flight, false) . '>' . esc_html($flight_label) . '</option>';
+        }
+        echo '</select></label>';
+        echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Baggage')) . '</span><input name="baggage" value="' . esc_attr($text_val('baggage')) . '" placeholder="' . esc_attr($text_ph('baggage') !== '' ? $text_ph('baggage') : I18n::t('e.g. 2 × 23 kg')) . '"></label>';
+        echo '</div>';
         echo '</div>'; // #sec-basics
 
         // Section 2: Hotels
@@ -851,6 +893,8 @@ final class Screens
         echo '<label class="field pk-field mt-10"><span>' . esc_html(I18n::t('Or similar')) . '</span><input name="makkah_similar" value="' . esc_attr($m_sim) . '" placeholder="' . esc_attr($text_ph('makkah_similar')) . '"></label>';
         echo '<div class="field pk-field mt-10"><span>' . esc_html(I18n::t('Stars')) . '</span><div class="rate pk-rate" data-rate="ms" data-val="' . esc_attr($ms) . '"></div><input type="hidden" name="makkah_stars" id="makkahStarsInput" value="' . esc_attr($ms) . '"></div>';
         echo '<div class="field pk-field mt-6"><span>' . esc_html(I18n::t('Distance to the Haram')) . ' <em class="walk" data-walk="mm"></em></span><div class="range-row pk-range-row"><input type="range" min="0" max="2000" step="10" value="' . esc_attr($mm) . '" data-range="mm" id="makkahMetersRange"><input type="hidden" name="makkah_meters" id="makkahMetersInput" value="' . esc_attr($mm) . '"><output data-out="mm">' . esc_html($mm) . ' m</output></div></div>';
+        self::photo_field('makkah_photos', PackagePage::photos($package, 'makkah_photos'), 'Hotel pictures', true);
+        echo '<label class="field pk-field mt-10"><span>' . esc_html(I18n::t('Map link')) . '</span><input type="url" name="makkah_map" value="' . esc_attr((string) ($package['makkah_map'] ?? '')) . '" placeholder="https://maps.app.goo.gl/…"></label>';
         echo '</div>'; // Makkah card
 
         // Madinah Card
@@ -860,6 +904,8 @@ final class Screens
         echo '<label class="field pk-field mt-10"><span>' . esc_html(I18n::t('Or similar')) . '</span><input name="madinah_similar" value="' . esc_attr($d_sim) . '" placeholder="' . esc_attr($text_ph('madinah_similar')) . '"></label>';
         echo '<div class="field pk-field mt-10"><span>' . esc_html(I18n::t('Stars')) . '</span><div class="rate pk-rate" data-rate="ds" data-val="' . esc_attr($ds) . '"></div><input type="hidden" name="madinah_stars" id="madinahStarsInput" value="' . esc_attr($ds) . '"></div>';
         echo '<div class="field pk-field mt-6"><span>' . esc_html(I18n::t("Distance to Prophet's Mosque")) . ' <em class="walk" data-walk="dm"></em></span><div class="range-row pk-range-row"><input type="range" min="0" max="2000" step="10" value="' . esc_attr($dm) . '" data-range="dm" id="madinahMetersRange"><input type="hidden" name="madinah_meters" id="madinahMetersInput" value="' . esc_attr($dm) . '"><output data-out="dm">' . esc_html($dm) . ' m</output></div></div>';
+        self::photo_field('madinah_photos', PackagePage::photos($package, 'madinah_photos'), 'Hotel pictures', true);
+        echo '<label class="field pk-field mt-10"><span>' . esc_html(I18n::t('Map link')) . '</span><input type="url" name="madinah_map" value="' . esc_attr((string) ($package['madinah_map'] ?? '')) . '" placeholder="https://maps.app.goo.gl/…"></label>';
         echo '</div>'; // Madinah card
 
         echo '</div>'; // .fgrid
@@ -890,6 +936,7 @@ final class Screens
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Documents')) . '</span><input name="docs" value="' . esc_attr($docs) . '" placeholder="' . esc_attr($text_ph('docs')) . '"></label>';
         echo '<label class="field pk-field"><span>' . esc_html(I18n::t('Cancellation')) . '</span><input name="cancel" value="' . esc_attr($cancel) . '" placeholder="' . esc_attr($text_ph('cancel')) . '"></label>';
         echo '</div>'; // .fgrid
+        echo '<label class="field pk-field mt-14"><span>' . esc_html(I18n::t('Questions and answers')) . '</span><textarea name="faq" rows="7" placeholder="' . esc_attr($text_ph('faq') !== '' ? $text_ph('faq') : I18n::t("Is the visa included?\nYes, it is in the price.\n\nCan I pay in parts?\nYes, ask the office.")) . '">' . esc_textarea($text_val('faq')) . '</textarea><em class="sub">' . esc_html(I18n::t('First line the question, the answer under it, then an empty line.')) . '</em></label>';
         echo '</div>'; // #sec-journey
 
         // Section 5: Contact

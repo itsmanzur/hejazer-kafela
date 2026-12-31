@@ -55,6 +55,10 @@ if (empty($is_preview) && ($package['status'] ?? 'draft') === 'published' && $pa
         'name' => $page_title,
         'url' => $page_url,
     ];
+    $schema_picture = \Pothik\Front\Share::picture($package);
+    if ($schema_picture > 0) {
+        $schema['image'] = (string) wp_get_attachment_image_url($schema_picture, 'large');
+    }
     $schema_description = I18n::field($package, 'route');
     if ($schema_description === '') {
         $schema_description = I18n::field($package, 'kicker');

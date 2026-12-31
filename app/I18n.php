@@ -19,6 +19,31 @@ final class I18n
      * @var array<string, string>
      */
     private const BN = [
+        // Package page: pictures, address, flight, questions, flyer.
+        'This group has departed. Ask the office about the next date.' => 'এই গ্রুপ চলে গেছে। পরের তারিখ জানতে অফিসে যোগাযোগ করুন।',
+        'From %s per person' => 'জনপ্রতি %s থেকে',
+        'Baggage' => 'লাগেজ',
+        'Direct flight' => 'সরাসরি ফ্লাইট',
+        'With transit' => 'ট্রানজিটসহ',
+        'e.g. 2 × 23 kg' => 'যেমন ২ × ২৩ কেজি',
+        'Questions and answers' => 'প্রশ্নোত্তর',
+        'See on the map' => 'ম্যাপে দেখুন',
+        'Choose pictures' => 'ছবি বাছুন',
+        'Choose a picture' => 'ছবি বাছুন',
+        'Use these' => 'এগুলো নিন',
+        'Packages whose month is over' => 'যে প্যাকেজের মাস পেরিয়ে গেছে',
+        'On the packages page. The package link itself keeps working.' => 'প্যাকেজের তালিকায়। প্যাকেজের নিজের লিংক চালু থাকে।',
+        'Show last, marked "Departed"' => 'শেষে দেখান, "চলে গেছে" লেখাসহ',
+        'Flyer' => 'ফ্লায়ার',
+        'Print or save as PDF' => 'প্রিন্ট করুন বা PDF রাখুন',
+        'Kind of package' => 'প্যাকেজের ধরন',
+        'Cover picture' => 'কভার ছবি',
+        'Web address' => 'ওয়েব ঠিকানা',
+        'English letters, digits and hyphens. Empty makes it from the English name. Old links keep working.' => 'ইংরেজি অক্ষর, সংখ্যা আর হাইফেন। খালি রাখলে ইংরেজি নাম থেকে হবে। পুরনো লিংক চালু থাকে।',
+        'Hotel pictures' => 'হোটেলের ছবি',
+        'Map link' => 'ম্যাপের লিংক',
+        'First line the question, the answer under it, then an empty line.' => 'প্রথম লাইনে প্রশ্ন, নিচে উত্তর, তারপর একটা খালি লাইন।',
+        "Is the visa included?\nYes, it is in the price.\n\nCan I pay in parts?\nYes, ask the office." => "ভিসা কি প্যাকেজে আছে?\nহ্যাঁ, দামের মধ্যেই আছে।\n\nকিস্তিতে টাকা দেওয়া যাবে?\nহ্যাঁ, অফিসে কথা বলুন।",
         // Trash, backup and personal data.
         'Trash' => 'ট্র্যাশ',
         'Deleted packages' => 'মুছে ফেলা প্যাকেজ',

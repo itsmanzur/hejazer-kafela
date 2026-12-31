@@ -38,7 +38,10 @@ final class Backup
             'version' => self::VERSION,
             'plugin' => POTHIK_VERSION,
             'created' => gmdate('c'),
-            'packages' => array_values(array_filter(PackageStore::all(), static fn (array $row): bool => empty($row['demo']))),
+            'packages' => array_map(
+                static fn (array $row): array => array_diff_key($row, array_flip(PackageStore::PICTURES)),
+                array_values(array_filter(PackageStore::all(), static fn (array $row): bool => empty($row['demo'])))
+            ),
             'settings' => array_diff_key(is_array($settings) ? $settings : [], array_flip(self::LOCAL_SETTINGS)),
         ];
     }
