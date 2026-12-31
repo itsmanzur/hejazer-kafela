@@ -63,9 +63,9 @@ final class Format
         static $map = null;
         if ($map === null) {
             $map = [];
-            foreach ([0x09E6, 0x0660, 0x06F0] as $zero) {
-                for ($i = 0; $i < 10; $i++) {
-                    $map[mb_chr($zero + $i, 'UTF-8')] = (string) $i;
+            foreach (['০১২৩৪৫৬৭৮৯', '٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹'] as $set) {
+                foreach ((array) preg_split('//u', $set, -1, PREG_SPLIT_NO_EMPTY) as $i => $digit) {
+                    $map[(string) $digit] = (string) $i;
                 }
             }
         }
