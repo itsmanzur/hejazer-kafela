@@ -1082,6 +1082,18 @@ final class Screens
     }
 
     /**
+     * Visitor text without anything a browser could take for a tag, also when it was typed as HTML entities.
+     */
+    private static function plain_text(string $text): string
+    {
+        for ($i = 0; $i < 5 && ($decoded = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')) !== $text; $i++) {
+            $text = $decoded;
+        }
+
+        return str_replace(['<', '>'], ['‹', '›'], $text);
+    }
+
+    /**
      * @param array<string, mixed> $row
      */
     public static function inquiry_row_html(array $row): string
@@ -1108,20 +1120,21 @@ final class Screens
         $tel_href = Format::phone_href($phone);
         $wa_href = Format::whatsapp_href($whatsapp, I18n::t('Office reply about your Umrah inquiry.'));
 
+        // The script reads these attributes back as text, so they must hold no markup, not even encoded markup.
         $html = '<tr class="inq-tr" data-id="' . esc_attr($id) . '"'
-            . ' data-name="' . esc_attr($name) . '"'
-            . ' data-phone="' . esc_attr($phone) . '"'
-            . ' data-wa="' . esc_attr($whatsapp) . '"'
+            . ' data-name="' . esc_attr(self::plain_text($name)) . '"'
+            . ' data-phone="' . esc_attr(self::plain_text($phone)) . '"'
+            . ' data-wa="' . esc_attr(self::plain_text($whatsapp)) . '"'
             . ' data-tel="' . esc_attr($tel_href) . '"'
             . ' data-msisdn="' . esc_attr(Format::normalize_msisdn($whatsapp)) . '"'
-            . ' data-city="' . esc_attr($city) . '"'
-            . ' data-pkg="' . esc_attr($pkg_title) . '"'
+            . ' data-city="' . esc_attr(self::plain_text($city)) . '"'
+            . ' data-pkg="' . esc_attr(self::plain_text($pkg_title)) . '"'
             . ' data-share="' . esc_attr($share_label) . '"'
             . ' data-adults="' . esc_attr((string) $adults) . '"'
             . ' data-children="' . esc_attr((string) $children) . '"'
             . ' data-infants="' . esc_attr((string) $infants) . '"'
             . ' data-trip="' . esc_attr(I18n::choice('trip', $trip)) . '"'
-            . ' data-note="' . esc_attr($note) . '"'
+            . ' data-note="' . esc_attr(self::plain_text($note)) . '"'
             . ' data-time="' . esc_attr($time_diff) . '"'
             . ' data-replied="' . ($replied ? '1' : '0') . '"'
             . ' data-ref="' . esc_attr((string) ($row['ref'] ?? '')) . '"'
