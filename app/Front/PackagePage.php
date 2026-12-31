@@ -29,6 +29,9 @@ final class PackagePage
 
     private static bool $catalog_css = false;
 
+    /** The package named by the address of this request. */
+    private static string $routed_id = '';
+
     private static bool $script_ready = false;
 
     private static bool $embedded = false;
@@ -48,7 +51,101 @@ final class PackagePage
             return $url;
         }
 
+        $package = self::own_addresses($url) ? PackageStore::find($id) : null;
+        if ($package !== null) {
+            return user_trailingslashit(trailingslashit($url) . ($package['slug'] !== '' ? $package['slug'] : $package['id']));
+        }
+
         return add_query_arg('package', $id, $url);
+    }
+
+    /**
+     * Whether packages have an address of their own under the package page: /umrah-package/ramadan-umrah/.
+     * With plain permalinks, or with the package page as the front page, links keep the ?package= form.
+     */
+    public static function own_addresses(string $url = ''): bool
+    {
+        $page_id = (int) get_option('pothik_page_id');
+        $url = $url !== '' ? $url : self::url();
+
+        return $url !== '' && self::is_open() && (string) get_option('permalink_structure') !== '' && !str_contains($url, '?')
+            && !(get_option('show_on_front') === 'page' && (int) get_option('page_on_front') === $page_id);
+    }
+
+    /**
+     * Whether a real page already has this address under the package page.
+     */
+    public static function page_at(string $slug): bool
+    {
+        $page_id = (int) get_option('pothik_page_id');
+
+        return $page_id > 0 && get_page_by_path(get_page_uri($page_id) . '/' . $slug) instanceof \WP_Post;
+    }
+
+    /**
+     * Open a package at its own address. Works on the parsed request, so there are no rewrite rules to keep up to date.
+     * A real page at that address goes first. The older ?package= links work as before.
+     *
+     * @param array<string, mixed> $vars
+     * @return array<string, mixed>
+     */
+    public static function route(array $vars): array
+    {
+        global $wp;
+        if (is_admin() || !$wp instanceof \WP || !self::own_addresses()) {
+            return $vars;
+        }
+        $page_id = (int) get_option('pothik_page_id');
+        $path = trim(rawurldecode((string) $wp->request), '/');
+        $base = rawurldecode((string) get_page_uri($page_id)) . '/';
+        if (!str_starts_with($path, $base)) {
+            return $vars;
+        }
+        $slug = substr($path, strlen($base));
+        if (preg_match('/^[a-z0-9-]+$/', $slug) !== 1 || self::page_at($slug)) {
+            return $vars;
+        }
+        $package = PackageStore::by_slug($slug);
+        if ($package === null || ($package['status'] !== 'published' && !\Pothik\Access::can('packages', 'view'))) {
+            return $vars;
+        }
+        self::$routed_id = (string) $package['id'];
+
+        return ['page_id' => $page_id];
+    }
+
+    /**
+     * WordPress would send a package address to the page under it.
+     */
+    public static function keep_address(mixed $url): mixed
+    {
+        return self::$routed_id !== '' ? false : $url;
+    }
+
+    /**
+     * One address per package for search engines, whichever link the visitor used.
+     */
+    public static function canonical(mixed $url, mixed $post): mixed
+    {
+        if (!$post instanceof \WP_Post || $post->ID !== (int) get_option('pothik_page_id') || !is_page($post->ID)) {
+            return $url;
+        }
+        $package = self::resolve('')['package'];
+
+        return $package !== null && $package['status'] === 'published' ? self::url((string) $package['id']) : $url;
+    }
+
+    /**
+     * Pictures of a package that are still in the media library.
+     *
+     * @param array<string, mixed> $package
+     * @return array<int, int>
+     */
+    public static function photos(array $package, string $key): array
+    {
+        $ids = $key === 'cover_id' ? [(int) ($package['cover_id'] ?? 0)] : (array) ($package[$key] ?? []);
+
+        return array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0 && wp_attachment_is_image($id)));
     }
 
     /**
@@ -149,6 +246,10 @@ final class PackagePage
     {
         $page_id = (int) get_option('pothik_page_id');
         if ($page_id > 0 && is_page($page_id)) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public link that only picks the print layout.
+            if (isset($_GET['flyer']) && self::resolve('')['package'] !== null) {
+                return POTHIK_DIR . 'templates/flyer.php';
+            }
             add_filter('pre_get_document_title', [self::class, 'document_title'], 20);
             add_action('wp_head', [self::class, 'head_meta'], 1);
             // Built with the editor blocks: the page keeps the theme's (or its own) header and footer.
@@ -225,7 +326,7 @@ final class PackagePage
      */
     public static function part(string $part, array $package): string
     {
-        if (!in_array($part, ['title', 'hotels', 'prices', 'days', 'included', 'inquiry', 'terms', 'schema'], true)) {
+        if (!in_array($part, ['title', 'cover', 'hotels', 'flight', 'prices', 'days', 'included', 'faq', 'inquiry', 'terms', 'schema'], true)) {
             return '';
         }
         self::enqueue();
@@ -441,7 +542,8 @@ final class PackagePage
             return;
         }
         $view = self::resolve('');
-        if (($view['type'] ?? '') !== 'catalog') {
+        if ($view['package'] !== null) {
+            Share::tags($view['package']);
             return;
         }
         $contact = PackageStore::contact([]);
@@ -467,6 +569,9 @@ final class PackagePage
      */
     private static function requested_id(): string
     {
+        if (self::$routed_id !== '') {
+            return self::$routed_id;
+        }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public, read-only link parameter; see above.
         return isset($_GET['package']) ? sanitize_key(wp_unslash((string) $_GET['package'])) : '';
     }
@@ -532,7 +637,7 @@ final class PackagePage
             $all,
             static fn (array $row): bool => ($row['status'] ?? 'draft') === 'published'
         ));
-        $packages = $is_admin ? $all : $published;
+        $packages = Catalog::by_date($is_admin ? $all : $published);
         if (self::$catalog_opts['limit'] > 0) {
             $packages = array_slice($packages, 0, self::$catalog_opts['limit']);
         }

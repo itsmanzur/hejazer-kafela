@@ -282,7 +282,10 @@ window.pothikMoney = (function () {
         if (state.month === 'ramadan' && !ramadan) {
             return false;
         }
-        if (state.month && state.month !== 'ramadan' && month !== state.month) {
+        if ((state.month === 'hajj' || state.month === 'umrah') && card.getAttribute('data-type') !== state.month) {
+            return false;
+        }
+        if (state.month && ['ramadan', 'hajj', 'umrah'].indexOf(state.month) === -1 && month !== state.month) {
             return false;
         }
         return true;
@@ -292,6 +295,10 @@ window.pothikMoney = (function () {
         var shown = cards.filter(match);
         var rank = { price: 'data-price', near: 'data-makkah-m', days: 'data-days' };
         shown.sort(function (a, b) {
+            var past = Number(a.getAttribute('data-past') || 0) - Number(b.getAttribute('data-past') || 0);
+            if (past !== 0) {
+                return past;
+            }
             if (state.sort === 'stars') {
                 return Number(b.getAttribute('data-stars') || 0) - Number(a.getAttribute('data-stars') || 0);
             }

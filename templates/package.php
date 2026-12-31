@@ -57,10 +57,12 @@ include __DIR__ . '/package/data.php';
     <?php endif; ?>
 
     <div class="pk-wrap">
+        <?php include __DIR__ . '/package/cover.php'; ?>
         <header class="pk-hero">
             <div class="pk-hero-copy">
                 <?php include __DIR__ . '/package/title.php'; ?>
                 <?php include __DIR__ . '/package/hotels.php'; ?>
+                <?php include __DIR__ . '/package/flight.php'; ?>
             </div>
 
             <?php include __DIR__ . '/package/prices.php'; ?>
@@ -70,6 +72,9 @@ include __DIR__ . '/package/data.php';
             <a href="#prices"><?php echo esc_html(I18n::t('Share prices')); ?></a>
             <a href="#days"><?php echo esc_html(I18n::t('Day by day')); ?></a>
             <a href="#included"><?php echo esc_html(I18n::t('Included')); ?></a>
+            <?php if (\Pothik\Front\Catalog::questions($package) !== []) : ?>
+                <a href="#questions"><?php echo esc_html(I18n::t('Questions and answers')); ?></a>
+            <?php endif; ?>
             <a href="#inquiry"><?php echo esc_html(I18n::t('Inquiry')); ?></a>
         </nav>
 
@@ -77,6 +82,8 @@ include __DIR__ . '/package/data.php';
             <?php include __DIR__ . '/package/days.php'; ?>
             <?php include __DIR__ . '/package/included.php'; ?>
         </section>
+
+        <?php include __DIR__ . '/package/faq.php'; ?>
 
         <?php include __DIR__ . '/package/inquiry.php'; ?>
 

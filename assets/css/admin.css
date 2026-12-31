@@ -3093,3 +3093,11 @@ body.pothik-readonly .pk-admin form[method="post"] button{pointer-events:none;op
   .pk-admin .pk-data-tools .set-row{flex-direction:column;align-items:stretch}
   .pk-admin .pk-tool-form{flex:0 1 auto;justify-content:flex-start}
 }
+
+/* Pictures in the package editor. */
+.pk-admin .pk-photo-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.pk-admin .pk-photo-list:empty{display:none}
+.pk-admin .pk-photo-list span{position:relative;display:block}
+.pk-admin .pk-photo-list img{display:block;width:76px;height:76px;object-fit:cover;border-radius:10px}
+.pk-admin .pk-photo-list button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.pk-admin .pk-photo-field .btn{align-self:flex-start}

@@ -20,6 +20,9 @@ if (!defined('ABSPATH')) {
 <?php if ($many && $catalog_url !== '') : ?>
     <p class="pk-back"><a href="<?php echo esc_url($catalog_url); ?>"><?php echo esc_html(I18n::t('All packages')); ?></a></p>
 <?php endif; ?>
+<?php if (\Pothik\Front\Catalog::is_past($package)) : ?>
+    <p class="pk-past"><?php echo esc_html(I18n::t('This group has departed. Ask the office about the next date.')); ?></p>
+<?php endif; ?>
 <p class="pk-eyebrow"><?php echo esc_html(I18n::field($package, 'kicker')); ?></p>
 <h1><?php echo esc_html($page_title !== '' ? $page_title : I18n::t('Untitled package')); ?></h1>
 <ul class="pk-facts">

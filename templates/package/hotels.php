@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 use Pothik\Front\Catalog;
+use Pothik\Front\PackagePage;
 use Pothik\I18n;
 
 if (!defined('ABSPATH')) {
@@ -21,8 +22,8 @@ if (!defined('ABSPATH')) {
 <div class="pk-hotels">
     <?php
     $hotels = [
-        ['Makkah', 'makkah_hotel', 'makkah_similar', 'makkah_stars', 'makkah_meters', 'the Haram'],
-        ['Madinah', 'madinah_hotel', 'madinah_similar', 'madinah_stars', 'madinah_meters', 'the Prophet\'s Mosque'],
+        ['Makkah', 'makkah_hotel', 'makkah_similar', 'makkah_stars', 'makkah_meters', 'the Haram', 'makkah_photos', 'makkah_map'],
+        ['Madinah', 'madinah_hotel', 'madinah_similar', 'madinah_stars', 'madinah_meters', 'the Prophet\'s Mosque', 'madinah_photos', 'madinah_map'],
     ];
     foreach ($hotels as $hotel) :
         $hotel_name = I18n::field($package, $hotel[1]);
@@ -46,6 +47,18 @@ if (!defined('ABSPATH')) {
             <?php if ($meters > 0) : ?>
                 <strong><?php echo esc_html((string) $meters); ?> m</strong>
                 <em><?php echo esc_html(sprintf(I18n::t('Walking from %s'), I18n::t($hotel[5]))); ?></em>
+            <?php endif; ?>
+            <?php $photos = PackagePage::photos($package, $hotel[6]); ?>
+            <?php if ($photos !== []) : ?>
+                <ul class="pk-photos">
+                    <?php foreach ($photos as $photo_index => $photo) : ?>
+                        <?php $photo_name = trim((string) get_post_meta($photo, '_wp_attachment_image_alt', true)); ?>
+                        <li><a href="<?php echo esc_url((string) wp_get_attachment_image_url($photo, 'full')); ?>" target="_blank" rel="noopener"><?php echo wp_get_attachment_image($photo, 'medium', false, ['alt' => $photo_name !== '' ? $photo_name : $hotel_name . ' ' . ($photo_index + 1), 'sizes' => count($photos) === 1 ? '400px' : '132px']); ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <?php if (($package[$hotel[7]] ?? '') !== '') : ?>
+                <a class="pk-map" href="<?php echo esc_url($package[$hotel[7]]); ?>" target="_blank" rel="noopener"><?php echo esc_html(I18n::t('See on the map')); ?></a>
             <?php endif; ?>
         </section>
     <?php endforeach; ?>

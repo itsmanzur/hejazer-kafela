@@ -67,7 +67,7 @@ final class Menu
             return;
         }
 
-        if (str_contains($hook, 'pothik-settings')) {
+        if (str_contains($hook, 'pothik-settings') || (str_contains($hook, 'pothik-package') && current_user_can('upload_files'))) {
             wp_enqueue_media();
         }
 
@@ -96,6 +96,9 @@ final class Menu
                 'saved' => I18n::t('Saved.'),
                 'copied' => I18n::t('Copied.'),
                 'copy' => I18n::t('Copy'),
+                'choosePhotos' => I18n::t('Choose pictures'),
+                'usePhotos' => I18n::t('Use these'),
+                'remove' => I18n::t('Remove'),
                 'undo' => I18n::t('Undo'),
                 'discard' => I18n::t('Discard'),
                 'badNumber' => I18n::t('This number cannot be opened in WhatsApp'),

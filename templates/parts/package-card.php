@@ -50,10 +50,14 @@ $card_more = max(0, count($inclusions) - count($shown));
 $draft = ($package['status'] ?? 'draft') !== 'published';
 $wa = Format::whatsapp_href($contact['whatsapp'], sprintf(I18n::t('I want to ask about %s.'), $card_title));
 $hotels = trim($mh . ' ' . $dh);
-$depart = Catalog::depart_label($package);
+$past = Catalog::is_past($package);
+$depart = $past ? '' : Catalog::depart_label($package);
+$card_cover = PackagePage::photos($package, 'cover_id');
 ?>
 <article
-    class="card"
+    class="card<?php echo $past ? ' is-past' : ''; ?><?php echo $card_cover !== [] ? ' has-photo' : ''; ?>"
+    data-past="<?php echo $past ? '1' : '0'; ?>"
+    data-type="<?php echo esc_attr((string) ($package['type'] ?? 'umrah')); ?>"
     style="<?php echo esc_attr('--c1:' . $colors[0] . ';--c2:' . $colors[1] . ';animation-delay:' . ($card_index * 60) . 'ms'); ?>"
     data-id="<?php echo esc_attr($card_id); ?>"
     data-title="<?php echo esc_attr(strtolower($card_title)); ?>"
@@ -79,6 +83,9 @@ $depart = Catalog::depart_label($package);
         <?php echo esc_html(I18n::t('Compare')); ?>
     </label>
     <div class="cover">
+        <?php if ($card_cover !== []) : ?>
+            <?php echo wp_get_attachment_image($card_cover[0], 'medium_large', false, ['class' => 'cover-photo', 'alt' => '', 'sizes' => '(max-width: 700px) 100vw, 400px']); ?>
+        <?php endif; ?>
         <svg class="mini-sky" viewBox="0 0 300 70" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g fill="#fff"><rect x="150" y="38" width="22" height="26"/><rect x="146" y="44" width="30" height="4" fill="#f3d48d"/><rect x="100" y="10" width="5" height="58"/><path d="M99 10l3.5-9 3.5 9z"/><rect x="215" y="10" width="5" height="58"/><path d="M214 10l3.5-9 3.5 9z"/><rect x="60" y="56" width="200" height="14"/><path d="M250 56c0-16 9-24 20-26 11 2 20 10 20 26z"/></g></svg>
         <div class="top">
             <div class="days">
@@ -86,7 +93,9 @@ $depart = Catalog::depart_label($package);
                     <strong><?php echo esc_html((string) $days); ?></strong><span><?php echo esc_html(I18n::t('days')); ?></span>
                 <?php endif; ?>
             </div>
-            <?php if ($badge === 'low') : ?>
+            <?php if ($past) : ?>
+                <span class="ribbon past"><?php echo esc_html(I18n::t('Departed')); ?></span>
+            <?php elseif ($badge === 'low') : ?>
                 <span class="ribbon"><?php echo esc_html(I18n::t('★ Lowest price')); ?></span>
             <?php elseif ($badge === 'near') : ?>
                 <span class="ribbon near"><?php echo esc_html(I18n::t('🕋 Closest to Haram')); ?></span>
@@ -95,6 +104,9 @@ $depart = Catalog::depart_label($package);
         <div>
             <?php if ($draft && \Pothik\Access::can('packages', 'view')) : ?>
                 <span class="draft-pill"><?php echo esc_html(I18n::t('Draft — only you can see this')); ?></span>
+            <?php endif; ?>
+            <?php if (($package['type'] ?? '') === 'hajj') : ?>
+                <span class="draft-pill"><?php echo esc_html(I18n::t('Hajj')); ?></span>
             <?php endif; ?>
             <?php if ($kicker !== '') : ?>
                 <div class="kicker"><?php echo esc_html($kicker); ?></div>

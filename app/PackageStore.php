@@ -24,7 +24,12 @@ final class PackageStore
         'makkah_hotel', 'makkah_similar',
         'madinah_hotel', 'madinah_similar',
         'food_note', 'docs', 'cancel', 'inclusions', 'exclusions', 'itinerary',
+        'airline', 'baggage', 'faq',
     ];
+
+    /** Pictures are media library ids, so they mean nothing on another site. */
+    public const PICTURES = ['cover_id', 'makkah_photos', 'madinah_photos'];
+    private const MAX_PHOTOS = 8;
 
     /** @var array<int, array<string, mixed>>|null */
     private static ?array $memo = null;
@@ -400,6 +405,7 @@ final class PackageStore
                 $before = $row;
                 $after = self::merge_language($row, $incoming);
                 $after['id'] = $id;
+                self::keep_slug($after, $row, $rows);
                 // A sample the office has edited is theirs now, so "Remove demo" leaves it alone.
                 $after['demo'] = false;
                 if ($seen !== null && $seen !== $row['rev']) {
@@ -533,6 +539,7 @@ final class PackageStore
                     $new_status = $old_status === 'published' ? 'draft' : 'published';
                     $rows[$index]['status'] = $new_status;
                     $rows[$index]['rev'] = $row['rev'] + 1;
+                    self::keep_slug($rows[$index], $row, $rows);
 
                     return $rows;
                 }
@@ -606,6 +613,7 @@ final class PackageStore
                 return null;
             }
             $done = true;
+            $row['slug'] = $row['slug'] === '' ? '' : self::free_slug($row['slug'], $row['id'], $rows);
             $rows[] = $row;
 
             return $rows;
@@ -633,6 +641,7 @@ final class PackageStore
                     continue;
                 }
                 $used[$row['id']] = true;
+                $row['slug'] = $row['slug'] === '' ? '' : self::free_slug($row['slug'], $row['id'], $rows);
                 $added[] = $row;
                 $rows[] = $row;
             }
@@ -676,6 +685,9 @@ final class PackageStore
             static fn ($value): bool => $value !== '' && $value !== []
         );
         $row['id'] = $id;
+        foreach (self::PICTURES as $key) {
+            unset($row[$key]);
+        }
 
         /**
          * A cleaned package from a backup, for add-ons that keep their own fields in it.
@@ -710,6 +722,84 @@ final class PackageStore
     }
 
     /**
+     * The package at a web address: its present name, its id, or a name it had before.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function by_slug(string $slug): ?array
+    {
+        $old = null;
+        foreach (self::all() as $row) {
+            if ($slug !== '' && ($row['slug'] === $slug || $row['id'] === $slug)) {
+                return $row;
+            }
+            if ($old === null && in_array($slug, $row['old_slugs'], true)) {
+                $old = $row;
+            }
+        }
+
+        return $old;
+    }
+
+    /**
+     * Settle the address of a package that is being saved. It is made from the English name when the package is
+     * first published and then stays, whatever happens to the name; an address that was typed replaces it.
+     *
+     * @param array<string, mixed>             $after
+     * @param array<string, mixed>             $before
+     * @param array<int, array<string, mixed>> $rows
+     */
+    private static function keep_slug(array &$after, array $before, array $rows): void
+    {
+        $slug = (string) ($after['slug'] ?? '');
+        if ($slug === '') {
+            $slug = (string) $before['slug'];
+        }
+        if ($slug === '' && $after['status'] === 'published') {
+            $slug = self::slug((string) ($after['title'] ?? ''));
+        }
+        if ($slug !== '' && $slug !== $before['slug']) {
+            $slug = self::free_slug($slug, (string) $after['id'], $rows);
+        }
+        $after['slug'] = $slug;
+        $old = $before['old_slugs'];
+        if ($before['slug'] !== '' && $before['slug'] !== $slug) {
+            $old[] = $before['slug'];
+        }
+        $after['old_slugs'] = array_slice(array_values(array_diff($old, [$slug])), -10);
+    }
+
+    /**
+     * Latin letters, digits and hyphens. A name in another script gives '', and the id is the address then.
+     */
+    private static function slug(string $text): string
+    {
+        $slug = sanitize_title($text);
+
+        return str_contains($slug, '%') ? '' : trim(substr((string) preg_replace('/[^a-z0-9-]+/', '-', $slug), 0, 60), '-');
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     */
+    private static function free_slug(string $slug, string $id, array $rows): string
+    {
+        $used = [];
+        foreach ($rows as $row) {
+            if ($row['id'] !== $id) {
+                $used[$row['id']] = true;
+                $used[$row['slug']] = true;
+            }
+        }
+        $free = $slug;
+        for ($i = 2; isset($used[$free]) || Front\PackagePage::page_at($free); $i++) {
+            $free = $slug . '-' . $i;
+        }
+
+        return $free;
+    }
+
+    /**
      * A draft copy of a package, added to the list.
      *
      * @return array<string, mixed>|null
@@ -724,6 +814,8 @@ final class PackageStore
         $copy['status'] = 'draft';
         $copy['demo'] = false;
         $copy['rev'] = 0;
+        $copy['slug'] = '';
+        $copy['old_slugs'] = [];
         $copy['title'] = self::copied_title((string) ($copy['title'] ?? ''), ' copy');
         $bn = is_array($copy['bn'] ?? null) ? $copy['bn'] : [];
         if (isset($bn['title']) && is_string($bn['title'])) {
@@ -750,7 +842,8 @@ final class PackageStore
      */
     private static function merge_language(array $current, array $incoming): array
     {
-        $neutral = ['phone', 'whatsapp', 'days', 'nights_makkah', 'nights_madinah', 'makkah_meters', 'madinah_meters', 'makkah_stars', 'madinah_stars', 'prices', 'status', 'departure', 'is_ramadan'];
+        $neutral = ['phone', 'whatsapp', 'days', 'nights_makkah', 'nights_madinah', 'makkah_meters', 'madinah_meters', 'makkah_stars', 'madinah_stars', 'prices', 'status', 'departure', 'is_ramadan',
+            'type', 'flight_type', 'cover_id', 'makkah_photos', 'madinah_photos', 'makkah_map', 'madinah_map', 'slug'];
 
         if (I18n::lang() === 'bn') {
             $bn = is_array($current['bn'] ?? null) ? $current['bn'] : [];
@@ -833,8 +926,25 @@ final class PackageStore
         if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $departure) !== 1) {
             $departure = '';
         }
+        $photos = static fn (string $key): array => array_slice(
+            array_values(array_unique(array_filter(array_map('absint', explode(',', $text($key, 200)))))),
+            0,
+            self::MAX_PHOTOS
+        );
+        $map = static fn (string $key): string => isset($post[$key]) ? mb_substr(esc_url_raw(trim((string) $post[$key]), ['https', 'http']), 0, 500) : '';
 
         return [
+            'type' => $text('type', 10) === 'hajj' ? 'hajj' : 'umrah',
+            'slug' => self::slug($text('slug', 120)),
+            'cover_id' => $number('cover_id'),
+            'makkah_photos' => $photos('makkah_photos'),
+            'madinah_photos' => $photos('madinah_photos'),
+            'makkah_map' => $map('makkah_map'),
+            'madinah_map' => $map('madinah_map'),
+            'flight_type' => in_array($text('flight_type', 10), ['direct', 'transit'], true) ? $text('flight_type', 10) : '',
+            'airline' => $text('airline', 80),
+            'baggage' => $text('baggage', 120),
+            'faq' => mb_substr(isset($post['faq']) ? sanitize_textarea_field((string) $post['faq']) : '', 0, 5000),
             'status' => $status,
             'departure' => $departure,
             'is_ramadan' => !empty($post['is_ramadan']),
@@ -897,6 +1007,16 @@ final class PackageStore
         $row['is_ramadan'] = !empty($row['is_ramadan']);
         $row['demo'] = !empty($row['demo']);
         $row['rev'] = absint($row['rev'] ?? 0);
+        $row['type'] = ($row['type'] ?? '') === 'hajj' ? 'hajj' : 'umrah';
+        $row['flight_type'] = in_array($row['flight_type'] ?? '', ['direct', 'transit'], true) ? $row['flight_type'] : '';
+        $row['cover_id'] = absint($row['cover_id'] ?? 0);
+        foreach (['makkah_photos', 'madinah_photos'] as $key) {
+            $row[$key] = array_values(array_filter(array_map('absint', is_array($row[$key] ?? null) ? $row[$key] : [])));
+        }
+        foreach (['airline', 'baggage', 'faq', 'makkah_map', 'madinah_map', 'slug'] as $key) {
+            $row[$key] = is_string($row[$key] ?? null) ? $row[$key] : '';
+        }
+        $row['old_slugs'] = array_values(array_filter(is_array($row['old_slugs'] ?? null) ? $row['old_slugs'] : [], 'is_string'));
         $row['days'] = min(365, absint($row['days'] ?? 0));
         $row['nights_makkah'] = min(365, absint($row['nights_makkah'] ?? 0));
         $row['nights_madinah'] = min(365, absint($row['nights_madinah'] ?? 0));

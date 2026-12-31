@@ -1061,6 +1061,63 @@
         }
     }
 
+    // Pictures of a package: the hidden field holds media library ids, comma separated.
+    function onPhotos(event) {
+        var target = event.target;
+        var field = target && target.closest ? target.closest('[data-pk-photos]') : null;
+        if (!field) {
+            return;
+        }
+        var input = field.querySelector('input[type="hidden"]');
+        var list = field.querySelector('.pk-photo-list');
+        function sync() {
+            input.value = Array.prototype.map.call(list.children, function (item) { return item.getAttribute('data-id'); }).join(',');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (target.closest('.pk-photo-list button')) {
+            event.preventDefault();
+            target.closest('span[data-id]').remove();
+            sync();
+            return;
+        }
+        if (!target.closest('[data-pk-photo-add]') || typeof wp === 'undefined' || !wp.media) {
+            return;
+        }
+        var many = field.getAttribute('data-pk-photos') === 'many';
+        var words = (window.pothikAdmin && window.pothikAdmin.i18n) || {};
+        var frame = wp.media({
+            title: words.choosePhotos || 'Choose pictures',
+            button: { text: words.usePhotos || 'Use these' },
+            library: { type: 'image' },
+            multiple: many ? 'add' : false
+        });
+        frame.on('select', function () {
+            if (!many) {
+                list.textContent = '';
+            }
+            frame.state().get('selection').toJSON().forEach(function (photo) {
+                if (list.querySelector('[data-id="' + Number(photo.id) + '"]') || list.children.length >= 8) {
+                    return;
+                }
+                var item = document.createElement('span');
+                item.setAttribute('data-id', String(Number(photo.id)));
+                var img = document.createElement('img');
+                img.src = photo.sizes && photo.sizes.thumbnail ? photo.sizes.thumbnail.url : photo.url;
+                img.alt = '';
+                var remove = document.createElement('button');
+                remove.type = 'button';
+                remove.textContent = '×';
+                remove.setAttribute('aria-label', words.remove || 'Remove');
+                item.appendChild(img);
+                item.appendChild(remove);
+                list.appendChild(item);
+            });
+            sync();
+        });
+        frame.open();
+    }
+    document.addEventListener('click', onPhotos);
+
     function onLogoPicker(event) {
         var button = event.target && event.target.closest ? event.target.closest('[data-pk-media-btn]') : null;
         if (!button || typeof wp === 'undefined' || !wp.media) {
