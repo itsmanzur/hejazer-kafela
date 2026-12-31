@@ -23,9 +23,9 @@ Older features are in readme.txt.
 1. Manzur finishes testing the blocks and designs on a local site.
 2. Fix what comes up.
 3. Release only when Manzur says all work is finished:
-   - Version 1.2.0 is already on WordPress.org (18 December 2026) without the blocks, and this code still says 1.2.0. It needs a higher number (1.3.0 is suggested) in the plugin header, `POTHIK_VERSION` and Stable tag.
+   - Version 1.2.1 is on WordPress.org (31 December 2026, fixes only) without the blocks, and this code still says 1.2.0. Its fixes are in this code; its changelog entry still has to be added to readme.txt. This code needs a higher number (1.3.0 is suggested) in the plugin header, `POTHIK_VERSION` and Stable tag.
    - Move the block and design library lines in readme.txt from the 1.2.0 changelog to the new version.
-   - Run Plugin Check and phpcs, test an update from 1.2.0, then merge to `main`.
+   - Run Plugin Check and phpcs, test an update from 1.2.1, then merge to `main`.
 
 ## Later
 
